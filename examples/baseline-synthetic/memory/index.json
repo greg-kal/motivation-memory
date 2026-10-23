@@ -1,0 +1,28 @@
+{
+ "clusters": [
+  {
+   "id": "general",
+   "name": "General",
+   "description": "General pool and cross-cutting constraints that apply across goals",
+   "memory_ids": [
+    "m_0003",
+    "m_0007"
+   ],
+   "status": "active"
+  },
+  {
+   "id": "c_research_career",
+   "name": "Research career",
+   "description": "Deciding whether and how to pursue a PhD or other research work: related goals, project and supervision preferences, past research experiences and time limits. Excludes technical questions that merely mention research.",
+   "memory_ids": [
+    "m_0001",
+    "m_0002",
+    "m_0003",
+    "m_0004",
+    "m_0005",
+    "m_0006"
+   ],
+   "status": "active"
+  }
+ ]
+}

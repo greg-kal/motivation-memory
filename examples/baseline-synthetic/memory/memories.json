@@ -1,0 +1,201 @@
+{
+ "m_0001": {
+  "type": "goal",
+  "support": "explicit",
+  "scope": [
+   "career"
+  ],
+  "content": "Is considering doing a PhD.",
+  "evidence": [
+   {
+    "conv": "conv-A",
+    "msg": "a1",
+    "stated_at": "2025-01-10T10:00:00+00:00",
+    "role": "user"
+   }
+  ],
+  "status": "active",
+  "valid_from": null,
+  "valid_until": null,
+  "id": "m_0001",
+  "last_supported_at": "2025-01-10T10:00:00+00:00",
+  "revision": {
+   "supersedes": [],
+   "superseded_by": null,
+   "conflicts_with": [],
+   "evidence": []
+  }
+ },
+ "m_0002": {
+  "type": "goal",
+  "support": "explicit",
+  "scope": [
+   "career",
+   "projects"
+  ],
+  "content": "Is seeking independent research experience and wants a project suggestion.",
+  "evidence": [
+   {
+    "conv": "conv-A",
+    "msg": "a1",
+    "stated_at": "2025-01-10T10:00:00+00:00",
+    "role": "user"
+   }
+  ],
+  "status": "active",
+  "valid_from": null,
+  "valid_until": null,
+  "id": "m_0002",
+  "last_supported_at": "2025-01-10T10:00:00+00:00",
+  "revision": {
+   "supersedes": [],
+   "superseded_by": null,
+   "conflicts_with": [],
+   "evidence": []
+  }
+ },
+ "m_0003": {
+  "type": "constraint",
+  "support": "explicit",
+  "scope": [
+   "time",
+   "projects"
+  ],
+  "content": "Has about 8 hours per week available for a project.",
+  "valid_from": "2025-01-10",
+  "evidence": [
+   {
+    "conv": "conv-A",
+    "msg": "a3",
+    "stated_at": "2025-01-10T10:05:00+00:00",
+    "role": "user"
+   }
+  ],
+  "status": "active",
+  "valid_until": null,
+  "id": "m_0003",
+  "last_supported_at": "2025-01-10T10:05:00+00:00",
+  "revision": {
+   "supersedes": [],
+   "superseded_by": null,
+   "conflicts_with": [],
+   "evidence": []
+  }
+ },
+ "m_0004": {
+  "type": "preference",
+  "support": "explicit",
+  "scope": [
+   "projects"
+  ],
+  "content": "Prefers exploratory projects over replication studies.",
+  "evidence": [
+   {
+    "conv": "conv-A",
+    "msg": "a3",
+    "stated_at": "2025-01-10T10:05:00+00:00",
+    "role": "user"
+   }
+  ],
+  "status": "active",
+  "valid_from": null,
+  "valid_until": null,
+  "id": "m_0004",
+  "last_supported_at": "2025-01-10T10:05:00+00:00",
+  "revision": {
+   "supersedes": [],
+   "superseded_by": null,
+   "conflicts_with": [],
+   "evidence": []
+  }
+ },
+ "m_0005": {
+  "type": "experience",
+  "support": "explicit",
+  "scope": [
+   "career",
+   "projects"
+  ],
+  "content": "Completed an independent study and disliked working without feedback.",
+  "evidence": [
+   {
+    "conv": "conv-B",
+    "msg": "b1",
+    "stated_at": "2025-02-20T09:00:00+00:00",
+    "role": "user"
+   },
+   {
+    "conv": "conv-B",
+    "msg": "b1",
+    "stated_at": "2025-02-20T09:00:00+00:00",
+    "role": "user"
+   }
+  ],
+  "status": "active",
+  "valid_from": null,
+  "valid_until": null,
+  "id": "m_0005",
+  "last_supported_at": "2025-02-20T09:00:00+00:00",
+  "revision": {
+   "supersedes": [],
+   "superseded_by": null,
+   "conflicts_with": [],
+   "evidence": []
+  }
+ },
+ "m_0006": {
+  "type": "preference",
+  "support": "explicit",
+  "scope": [
+   "career",
+   "supervision"
+  ],
+  "content": "Prefers regular supervision.",
+  "evidence": [
+   {
+    "conv": "conv-B",
+    "msg": "b1",
+    "stated_at": "2025-02-20T09:00:00+00:00",
+    "role": "user"
+   }
+  ],
+  "status": "active",
+  "valid_from": null,
+  "valid_until": null,
+  "id": "m_0006",
+  "last_supported_at": "2025-02-20T09:00:00+00:00",
+  "revision": {
+   "supersedes": [],
+   "superseded_by": null,
+   "conflicts_with": [],
+   "evidence": []
+  }
+ },
+ "m_0007": {
+  "type": "fact",
+  "support": "explicit",
+  "scope": [
+   "programming"
+  ],
+  "content": "Uses pandas in a research notebook.",
+  "evidence": [
+   {
+    "conv": "conv-C",
+    "msg": "c1",
+    "stated_at": "2025-03-05T14:00:00+00:00",
+    "role": "user"
+   }
+  ],
+  "status": "active",
+  "valid_from": null,
+  "valid_until": null,
+  "id": "m_0007",
+  "last_supported_at": "2025-03-05T14:00:00+00:00",
+  "revision": {
+   "supersedes": [],
+   "superseded_by": null,
+   "conflicts_with": [],
+   "evidence": []
+  }
+ }
+}

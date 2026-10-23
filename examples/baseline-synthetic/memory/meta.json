@@ -1,0 +1,12 @@
+{
+ "condition": "baseline",
+ "cutoff": "2025-04-01",
+ "budget_tokens": 2000,
+ "build_model": "claude-opus-5-5",
+ "created": "2026-10-23T19:50:00+00:00",
+ "batches_total": 1,
+ "batches_done": [
+  1
+ ],
+ "boundary_acks": {}
+}

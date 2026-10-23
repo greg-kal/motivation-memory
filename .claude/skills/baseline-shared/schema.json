@@ -1,0 +1,34 @@
+{
+  "condition": "baseline",
+  "types": ["goal", "preference", "constraint", "experience", "fact"],
+  "excluded_types": ["motivation"],
+  "support": ["explicit", "inferred"],
+  "status": ["active", "uncertain", "superseded", "completed"],
+  "cluster_status": ["active", "merged", "retired"],
+  "memory_required": ["content", "type", "support", "evidence"],
+  "record_input_fields": ["content", "type", "scope", "evidence", "support", "status", "valid_from", "valid_until", "clusters", "supersedes"],
+  "evidence_fields": ["conv", "msg", "stated_at", "role", "excerpt"],
+  "max_excerpt_chars": 200,
+  "memory_fields": {
+    "id": "stable ID, assigned by the store (m_0001...)",
+    "content": "concise claim about the user; no explanation of why a goal matters",
+    "type": "one of types (no motivation category)",
+    "scope": "list of short strings: contexts where the claim applies",
+    "evidence": "list of {conv, msg, stated_at, role}; at least one must be a user message. Excerpts are verified, then stored only in archive/evidence.jsonl",
+    "support": "explicit (user said it) | inferred (concluded from user messages)",
+    "status": "one of status",
+    "valid_from": "ISO date or null; when the claim starts to apply (may be in the future)",
+    "valid_until": "ISO date or null",
+    "last_supported_at": "latest evidence timestamp; computed by the store",
+    "revision": "{supersedes: [ids], superseded_by: id|null, conflicts_with: [ids], evidence: [conv/msg refs that triggered changes]}"
+  },
+  "cluster_fields": {
+    "id": "c_<slug> or general",
+    "name": "short name",
+    "description": "purpose and membership criteria (which goals/decisions members inform)",
+    "memory_ids": "member IDs; a memory may be in several clusters and is stored once",
+    "status": "one of cluster_status"
+  },
+  "mutable_by_update": ["content", "scope", "status", "valid_from", "valid_until", "conflicts_with"],
+  "test_time_projection": ["id", "content", "type", "scope", "support", "status", "valid_from", "valid_until"]
+}

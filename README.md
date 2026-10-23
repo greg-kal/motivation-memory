@@ -33,6 +33,40 @@ Output layout (`OUT/`): `memories.json` and `index.json` (source of truth), `met
 
 Try the synthetic example: `examples/synthetic/` (export, hand-written extraction `ops.json`, generated `memory/`).
 
+## Baseline condition
+
+Two more skills build and use the comparison condition: goals, preferences, constraints, experiences and facts in goal-centered clusters, with no motivation records. The same parser, cutoff, clustering procedure, update rules and budgets are used. Details, differences and the isolation procedure are in `docs/baseline-condition.md`.
+
+- `build-baseline-memory`: export → baseline memory, build report, boundary flags.
+- `use-baseline-memory`: budgeted retrieval and answering; live updates, or frozen evaluation.
+- `.claude/skills/baseline-shared/`: `bmem.py` (store/CLI), `schema.json`, and `eval_run.py`, the **condition-agnostic** evaluation runner. Use it for both conditions so prompts, budget and model settings match.
+
+Install alongside the others (the baseline reuses `memory-shared/parse_export.py`):
+
+```
+cp -r .claude/skills/memory-* .claude/skills/*baseline* ~/.claude/skills/
+```
+
+Use:
+
+```
+/build-baseline-memory     # asks for export, output dir, cutoff, budget, build model
+/use-baseline-memory       # then ask; give the memory dir and retrieval budget
+```
+
+Evaluation (both conditions through the same runner):
+
+```
+S=.claude/skills/baseline-shared
+python3 $S/eval_run.py probe --model MODEL
+python3 $S/eval_run.py snapshot --memory OUT_B --condition baseline --out SNAP_B
+python3 $S/eval_run.py snapshot --memory OUT_M --condition motivation --out SNAP_M
+python3 $S/eval_run.py ask --snapshot SNAP_B --prompt "..." --budget 800 --model MODEL --log LOGS
+python3 $S/eval_run.py check-settings LOGS/*.jsonl
+```
+
+Example: `examples/baseline-synthetic/` (baseline ops for the same synthetic export, generated `memory/` with build report).
+
 ## Checks
 
 `python3 -m unittest discover -s tests` covers cutoff enforcement, branch handling, evidence references, overlapping clusters, updates/revisions/restore, and evaluation-mode write protection.

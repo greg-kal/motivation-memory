@@ -1,0 +1,34 @@
+{
+  "cutoff": "2025-04-01",
+  "sources": [
+    {
+      "file": "examples/synthetic/conversations.json",
+      "format": "chatgpt",
+      "conversations": 4
+    }
+  ],
+  "skipped_sources": [],
+  "ambiguous": [
+    {
+      "conv": "conv-E",
+      "issue": "no current_node and 2 leaves; skipped"
+    }
+  ],
+  "excluded_branches": [
+    {
+      "conv": "conv-A",
+      "at_node": "a1",
+      "selected": "a2",
+      "excluded": [
+        "a2b"
+      ],
+      "kind": "regenerated_response"
+    }
+  ],
+  "dropped_after_cutoff": 2,
+  "dropped_unknown_time": 0,
+  "empty_conversations": 1,
+  "conversations": 3,
+  "messages": 7,
+  "batches": 1
+}

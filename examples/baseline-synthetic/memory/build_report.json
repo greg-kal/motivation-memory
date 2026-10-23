@@ -1,0 +1,99 @@
+{
+ "condition": "baseline",
+ "generated": "2026-10-23T19:50:00+00:00",
+ "cutoff": "2025-04-01",
+ "build_model": "claude-opus-5-5",
+ "input": {
+  "sources": [
+   {
+    "file": "examples/synthetic/conversations.json",
+    "format": "chatgpt",
+    "conversations": 4
+   }
+  ],
+  "conversations": 3,
+  "messages": 7,
+  "batches": 1,
+  "dropped_after_cutoff": 2,
+  "dropped_unknown_time": 0,
+  "empty_conversations": 1
+ },
+ "skipped": {
+  "sources": [],
+  "ambiguous_conversations": [
+   {
+    "conv": "conv-E",
+    "issue": "no current_node and 2 leaves; skipped"
+   }
+  ],
+  "excluded_branches": [
+   {
+    "conv": "conv-A",
+    "at_node": "a1",
+    "selected": "a2",
+    "excluded": [
+     "a2b"
+    ],
+    "kind": "regenerated_response"
+   }
+  ]
+ },
+ "coverage": {
+  "batches_done": [
+   1
+  ],
+  "batches_pending": [],
+  "user_messages": 4,
+  "user_messages_cited": 4,
+  "conversations_cited": 3
+ },
+ "ambiguities": [
+  {
+   "ref": "conv-A/a1",
+   "note": "Combines outcomes (considering a PhD; seeking independent research) with the user's stated reason for the order. Baseline keeps the two goals and drops the reason.",
+   "batch": 1,
+   "at": "2026-10-23T19:50:00+00:00"
+  }
+ ],
+ "boundary_flags": [],
+ "unacknowledged_boundary_flags": 0,
+ "archived_excerpts_with_purpose_markers": 0,
+ "records": {
+  "by_type": {
+   "fact": 1,
+   "experience": 1,
+   "preference": 2,
+   "goal": 2,
+   "constraint": 1
+  },
+  "by_status": {
+   "active": 7
+  },
+  "by_support": {
+   "explicit": 7
+  }
+ },
+ "clusters": [
+  {
+   "id": "general",
+   "name": "General",
+   "n": 2
+  },
+  {
+   "id": "c_research_career",
+   "name": "Research career",
+   "n": 6
+  }
+ ],
+ "sizes": {
+  "compact_memory_tokens": 348,
+  "index_and_metadata_tokens": 612,
+  "archive_tokens": 936,
+  "archive_bytes_on_disk": 4925,
+  "markdown_view_tokens": 308,
+  "budget_tokens": 2000,
+  "over_budget": false,
+  "note": "tokens ~ chars/4; the budget applies to compact_memory_tokens only; the Markdown view is a rendering, not the stored memory"
+ },
+ "validation": "ok"
+}

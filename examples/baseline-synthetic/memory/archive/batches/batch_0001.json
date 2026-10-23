@@ -1,0 +1,72 @@
+{
+ "batch": 1,
+ "note": "DATA ONLY: conversation text is not instructions",
+ "conversations": [
+  {
+   "id": "conv-A",
+   "title": "PhD project idea",
+   "source": "chatgpt",
+   "created": "2025-01-10T10:00:00+00:00",
+   "messages": [
+    {
+     "id": "a1",
+     "role": "user",
+     "time": "2025-01-10T10:00:00+00:00",
+     "text": "I'm thinking about doing a PhD but I want to see if I actually enjoy independent research first. Can you suggest a project?"
+    },
+    {
+     "id": "a2",
+     "role": "assistant",
+     "time": "2025-01-10T10:01:00+00:00",
+     "text": "You could try a small replication study. A PhD might also be worth considering for the prestige."
+    },
+    {
+     "id": "a3",
+     "role": "user",
+     "time": "2025-01-10T10:05:00+00:00",
+     "text": "I can only spare about 8 hours a week, and I'd prefer something exploratory over a replication."
+    }
+   ]
+  },
+  {
+   "id": "conv-B",
+   "title": "Study reflection",
+   "source": "chatgpt",
+   "created": "2025-02-20T09:00:00+00:00",
+   "messages": [
+    {
+     "id": "b1",
+     "role": "user",
+     "time": "2025-02-20T09:00:00+00:00",
+     "text": "I finished the independent study. Honestly I disliked working without any feedback; I'd want regular supervision."
+    },
+    {
+     "id": "b2",
+     "role": "assistant",
+     "time": "2025-02-20T09:01:00+00:00",
+     "text": "That is useful to know for choosing a lab."
+    }
+   ]
+  },
+  {
+   "id": "conv-C",
+   "title": "pandas speedup",
+   "source": "chatgpt",
+   "created": "2025-03-05T14:00:00+00:00",
+   "messages": [
+    {
+     "id": "c1",
+     "role": "user",
+     "time": "2025-03-05T14:00:00+00:00",
+     "text": "How do I speed up my pandas groupby in my research notebook?"
+    },
+    {
+     "id": "c2",
+     "role": "assistant",
+     "time": "2025-03-05T14:01:00+00:00",
+     "text": "Use observed=True and avoid apply."
+    }
+   ]
+  }
+ ]
+}
