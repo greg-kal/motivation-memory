@@ -47,4 +47,4 @@ Implemented: ChatGPT and Claude export parsers (auto-detected by shape; ChatGPT 
 
 Model-driven (the skill instructs, scripts validate): extraction, cluster assignment/merge/split, consolidation, compression to a budget.
 
-Proposed, not built: other export formats, Claude's own memory files as (low-trust) evidence, embedding-assisted cluster search (`search_clusters` is a lexical shortlist), automatic compression, OS-level sandboxing for evaluation (current isolation relies on tool-less `claude -p` in an empty directory; `--bare` additionally skips CLAUDE.md/auto-memory but requires `ANTHROPIC_API_KEY`).
+Proposed, not built: other export formats, Claude's own memory files as (low-trust) evidence, embedding-assisted cluster search (`search_clusters` is a lexical shortlist), automatic compression, OS-level sandboxing for evaluation (current isolation relies on tool-less `claude -p` in an empty directory using your normal Claude Code login, no API key; user-level `~/.claude/CLAUDE.md` may still load into the model's context, so keep it free of personal facts during evaluation).
