@@ -1,0 +1,173 @@
+{
+  "m_0001": {
+    "type": "goal",
+    "support": "explicit",
+    "scope": [
+      "career"
+    ],
+    "content": "Is considering doing a PhD.",
+    "evidence": [
+      {
+        "conv": "conv-A",
+        "msg": "a1",
+        "date": "2025-01-10",
+        "excerpt": "I'm thinking about doing a PhD",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0001",
+    "last_supported_at": "2025-01-10",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0002": {
+    "type": "motivation",
+    "support": "explicit",
+    "scope": [
+      "career"
+    ],
+    "content": "Wants to find out whether independent research is enjoyable before committing to a PhD.",
+    "evidence": [
+      {
+        "conv": "conv-A",
+        "msg": "a1",
+        "date": "2025-01-10",
+        "excerpt": "I want to see if I actually enjoy independent research first",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0002",
+    "last_supported_at": "2025-01-10",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0003": {
+    "type": "constraint",
+    "support": "explicit",
+    "scope": [
+      "time",
+      "projects"
+    ],
+    "content": "Has about 8 hours per week available for a project.",
+    "valid_from": "2025-01-10",
+    "evidence": [
+      {
+        "conv": "conv-A",
+        "msg": "a3",
+        "date": "2025-01-10",
+        "excerpt": "I can only spare about 8 hours a week",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_until": null,
+    "id": "m_0003",
+    "last_supported_at": "2025-01-10",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0004": {
+    "type": "preference",
+    "support": "explicit",
+    "scope": [
+      "projects"
+    ],
+    "content": "Prefers exploratory projects over replication studies.",
+    "evidence": [
+      {
+        "conv": "conv-A",
+        "msg": "a3",
+        "date": "2025-01-10",
+        "excerpt": "I'd prefer something exploratory over a replication",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0004",
+    "last_supported_at": "2025-01-10",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0005": {
+    "type": "event",
+    "support": "explicit",
+    "scope": [
+      "career",
+      "projects"
+    ],
+    "content": "Completed an independent study and disliked working without feedback.",
+    "evidence": [
+      {
+        "conv": "conv-B",
+        "msg": "b1",
+        "date": "2025-02-20",
+        "excerpt": "I disliked working without any feedback",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0005",
+    "last_supported_at": "2025-02-20",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0006": {
+    "type": "preference",
+    "support": "explicit",
+    "scope": [
+      "career",
+      "supervision"
+    ],
+    "content": "Wants regular supervision.",
+    "evidence": [
+      {
+        "conv": "conv-B",
+        "msg": "b1",
+        "date": "2025-02-20",
+        "excerpt": "I'd want regular supervision",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0006",
+    "last_supported_at": "2025-02-20",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  }
+}

@@ -1,0 +1,22 @@
+[
+  {"op": "add_cluster", "id": "c_research_career", "name": "Research career",
+   "description": "Deciding whether to pursue a PhD: goals, reasons, supervision and project-style preferences, relevant experiences and time limits. Excludes technical questions that merely mention research."},
+  {"op": "add_memory", "type": "goal", "support": "explicit", "scope": ["career"], "clusters": ["c_research_career"],
+   "content": "Is considering doing a PhD.",
+   "evidence": [{"conv": "conv-A", "msg": "a1", "date": "2025-01-10", "excerpt": "I'm thinking about doing a PhD"}]},
+  {"op": "add_memory", "type": "motivation", "support": "explicit", "scope": ["career"], "clusters": ["c_research_career"],
+   "content": "Wants to find out whether independent research is enjoyable before committing to a PhD.",
+   "evidence": [{"conv": "conv-A", "msg": "a1", "date": "2025-01-10", "excerpt": "I want to see if I actually enjoy independent research first"}]},
+  {"op": "add_memory", "type": "constraint", "support": "explicit", "scope": ["time", "projects"], "clusters": ["general", "c_research_career"],
+   "content": "Has about 8 hours per week available for a project.", "valid_from": "2025-01-10",
+   "evidence": [{"conv": "conv-A", "msg": "a3", "date": "2025-01-10", "excerpt": "I can only spare about 8 hours a week"}]},
+  {"op": "add_memory", "type": "preference", "support": "explicit", "scope": ["projects"], "clusters": ["c_research_career"],
+   "content": "Prefers exploratory projects over replication studies.",
+   "evidence": [{"conv": "conv-A", "msg": "a3", "date": "2025-01-10", "excerpt": "I'd prefer something exploratory over a replication"}]},
+  {"op": "add_memory", "type": "event", "support": "explicit", "scope": ["career", "projects"], "clusters": ["c_research_career"],
+   "content": "Completed an independent study and disliked working without feedback.",
+   "evidence": [{"conv": "conv-B", "msg": "b1", "date": "2025-02-20", "excerpt": "I disliked working without any feedback"}]},
+  {"op": "add_memory", "type": "preference", "support": "explicit", "scope": ["career", "supervision"], "clusters": ["c_research_career"],
+   "content": "Wants regular supervision.",
+   "evidence": [{"conv": "conv-B", "msg": "b1", "date": "2025-02-20", "excerpt": "I'd want regular supervision"}]}
+]

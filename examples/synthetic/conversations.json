@@ -1,0 +1,322 @@
+[
+ {
+  "id": "conv-A",
+  "title": "PhD project idea",
+  "create_time": 1736503200,
+  "current_node": "a3",
+  "mapping": {
+   "a-root": {
+    "id": "a-root",
+    "message": null,
+    "parent": null,
+    "children": [
+     "a1"
+    ]
+   },
+   "a1": {
+    "id": "a1",
+    "message": {
+     "id": "a1",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1736503200,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "I'm thinking about doing a PhD but I want to see if I actually enjoy independent research first. Can you suggest a project?"
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "a-root",
+    "children": [
+     "a2",
+     "a2b"
+    ]
+   },
+   "a2": {
+    "id": "a2",
+    "message": {
+     "id": "a2",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1736503260,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "You could try a small replication study. A PhD might also be worth considering for the prestige."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "a1",
+    "children": [
+     "a3"
+    ]
+   },
+   "a2b": {
+    "id": "a2b",
+    "message": {
+     "id": "a2b",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1736503265,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Try a short literature review project."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "a1",
+    "children": []
+   },
+   "a3": {
+    "id": "a3",
+    "message": {
+     "id": "a3",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1736503500,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "I can only spare about 8 hours a week, and I'd prefer something exploratory over a replication."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "a2",
+    "children": []
+   }
+  }
+ },
+ {
+  "id": "conv-B",
+  "title": "Study reflection",
+  "create_time": 1740042000,
+  "current_node": "b2",
+  "mapping": {
+   "b-root": {
+    "id": "b-root",
+    "message": null,
+    "parent": null,
+    "children": [
+     "b1"
+    ]
+   },
+   "b1": {
+    "id": "b1",
+    "message": {
+     "id": "b1",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1740042000,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "I finished the independent study. Honestly I disliked working without any feedback; I'd want regular supervision."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "b-root",
+    "children": [
+     "b2"
+    ]
+   },
+   "b2": {
+    "id": "b2",
+    "message": {
+     "id": "b2",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1740042060,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "That is useful to know for choosing a lab."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "b1",
+    "children": []
+   }
+  }
+ },
+ {
+  "id": "conv-C",
+  "title": "pandas speedup",
+  "create_time": 1741183200,
+  "current_node": "c2",
+  "mapping": {
+   "c-root": {
+    "id": "c-root",
+    "message": null,
+    "parent": null,
+    "children": [
+     "c1"
+    ]
+   },
+   "c1": {
+    "id": "c1",
+    "message": {
+     "id": "c1",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1741183200,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "How do I speed up my pandas groupby in my research notebook?"
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "c-root",
+    "children": [
+     "c2"
+    ]
+   },
+   "c2": {
+    "id": "c2",
+    "message": {
+     "id": "c2",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1741183260,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Use observed=True and avoid apply."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "c1",
+    "children": []
+   }
+  }
+ },
+ {
+  "id": "conv-E",
+  "title": "Planning",
+  "create_time": 1742464800,
+  "current_node": null,
+  "mapping": {
+   "e-root": {
+    "id": "e-root",
+    "message": null,
+    "parent": null,
+    "children": [
+     "e1",
+     "e1b"
+    ]
+   },
+   "e1": {
+    "id": "e1",
+    "message": {
+     "id": "e1",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1742464800,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Plan my week."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "e-root",
+    "children": []
+   },
+   "e1b": {
+    "id": "e1b",
+    "message": {
+     "id": "e1b",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1742464900,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Plan my month."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "e-root",
+    "children": []
+   }
+  }
+ },
+ {
+  "id": "conv-D",
+  "title": "PhD decision",
+  "create_time": 1748772000,
+  "current_node": "d2",
+  "mapping": {
+   "d-root": {
+    "id": "d-root",
+    "message": null,
+    "parent": null,
+    "children": [
+     "d1"
+    ]
+   },
+   "d1": {
+    "id": "d1",
+    "message": {
+     "id": "d1",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1748772000,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Update: I've decided to apply to PhD programs this fall, and I now have 15 hours a week."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "d-root",
+    "children": [
+     "d2"
+    ]
+   },
+   "d2": {
+    "id": "d2",
+    "message": {
+     "id": "d2",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1748772060,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Great, let's plan the applications."
+      ]
+     },
+     "metadata": {}
+    },
+    "parent": "d1",
+    "children": []
+   }
+  }
+ }
+]

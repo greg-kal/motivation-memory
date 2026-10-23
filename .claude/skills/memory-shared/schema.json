@@ -1,0 +1,21 @@
+{
+  "types": ["goal", "motivation", "preference", "constraint", "event", "fact"],
+  "support": ["explicit", "inferred"],
+  "status": ["active", "uncertain", "superseded", "completed"],
+  "cluster_status": ["active", "merged", "retired"],
+  "memory_required": ["content", "type", "support", "evidence"],
+  "memory_fields": {
+    "id": "stable ID, assigned by the store (m_0001...)",
+    "content": "concise claim about the user",
+    "type": "one of types",
+    "scope": "list of short strings: contexts where the claim applies",
+    "evidence": "list of {conv, msg, date, role, excerpt?}; at least one must be a user message",
+    "support": "explicit (user said it) | inferred (you concluded it)",
+    "status": "one of status",
+    "valid_from": "ISO date or null; when the claim starts to apply (may be in the future)",
+    "valid_until": "ISO date or null",
+    "last_supported_at": "latest evidence timestamp; computed by the store",
+    "revision": "{supersedes: [ids], superseded_by: id|null, conflicts_with: [ids], evidence: [conv/msg refs that triggered changes]}"
+  },
+  "mutable_by_update": ["content", "scope", "status", "valid_from", "valid_until", "conflicts_with"]
+}
