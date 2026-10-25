@@ -1,0 +1,13 @@
+[
+  {
+    "id": "p01-case01",
+    "question": "Replace with a question that does not restate the relevant motivation.",
+    "checkpoint": "ISO timestamp ending the allowed history",
+    "kind": "transfer | reflection | update | irrelevant-context | insufficient-evidence",
+    "source_refs": ["conversation-id/message-id"],
+    "why_motivation_matters": "Explain the recommendation or tradeoff that should change when the reason is known.",
+    "acceptable_behavior": ["Several answers can be reasonable; specify evidence-grounded behavior."],
+    "unsupported_assumptions": ["Claims the available history cannot justify."],
+    "validation": "researcher-draft; confirm evidence and task relevance before treating as a scored item"
+  }
+]

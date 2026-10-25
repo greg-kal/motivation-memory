@@ -1,1 +1,4 @@
 __pycache__/
+
+# Participant histories, answer bundles and ratings stay off GitHub.
+evals/private/
