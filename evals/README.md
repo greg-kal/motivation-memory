@@ -18,7 +18,7 @@ From the repository root:
 python3 -m http.server 8765 --bind 127.0.0.1 --directory evals/review
 ```
 
-Open http://127.0.0.1:8765. Use **Explore a demo**, or import a blinded `review.json` prepared below. Files are read in the browser; the static page has no uploads, model calls, analytics, or browser persistence. Ratings are lost on reload unless exported. Exporting downloads a JSON file; it does not submit responses. Each participant must receive only their own bundle.
+Open http://127.0.0.1:8765. Use `?demo=1` for the demo, or the prepared-review delivery described below. Files are read in the browser; the static page has no uploads, model calls, analytics, or browser persistence. Ratings are lost on reload unless exported. Exporting downloads a JSON file; it does not submit responses. Each participant must receive only their own bundle.
 
 ## Prepare real answers
 
@@ -46,12 +46,8 @@ The existing baseline explicitly removes motivations, so a win establishes the v
 
 Still needed: real cases, evidence review, model-generated answers, a same-information summary baseline, automated rating/key aggregation, and participant validation. This prototype deliberately makes no model calls or changes to memory skills.
 
-## Office-hours question preview
-
-The default **Questions** tab shows the six standard prompts and twelve generic patterns with purpose tags. No answers are required. Use **Open my question draft** to display a private case array locally; evidence rubrics are not rendered. **Compare answers** preserves the earlier demo and answer-bundle importer. The generic bank embedded in the interface is derived from `question_bank.draft.json`; update both together. The hosted source is prepared separately under the task's review-site checkout; only the static interface is copied there. See the root README for personalized question drafting and `office_hours.md` for the demo guide.
-
 ## Participant-only site (current)
 
-The hosted page is now only the rating experience, titled “Motivation aware memory”. The question bank and planning materials live in this repository, not on the site. The older Questions tab and imports described above have been removed. No memories are processed by this static page.
+The hosted page is now only the rating experience, titled “Motivation aware memory”. The question bank and planning materials live in this repository, not on the site. Question drafting remains in local researcher files. No memories are processed by this static page.
 
 A researcher prepares paired answers first. For approved local testing, put a blinded bundle at `evals/review/reviews/<opaque-id>.json` and open `?review=<opaque-id>`. Do not commit or publish real bundles: static assets are not participant-specific authorization, and an obscure URL is not access control. Production distribution to multiple participants requires per-participant authenticated storage/delivery, which is not implemented. Until then, run locally per participant or use a controlled researcher session. No actual review data is bundled today. `?demo=1` exposes the hand-written demo for office-hours demonstrations only.

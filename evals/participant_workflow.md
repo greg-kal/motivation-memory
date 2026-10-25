@@ -32,7 +32,7 @@ Run `.claude/skills/baseline-shared/eval_run.py probe` on the configured machine
 
 ## 5. Blind, rate, return
 
-Use evals/prepare_review.py with the two JSONL logs and finalized case manifest. It randomizes A/B and question order, producing review.json plus a private researcher-key.json. Give the participant only review.json. Open the hosted review interface, import the file, choose A/B/Neutral, and export ratings. The site currently has owner-only access; participant access needs a deliberate sharing change or a separately hosted/local copy. File import happens in the browser, with no automatic submission or cross-device persistence. The participant returns the downloaded rating file via an agreed private channel.
+Use evals/prepare_review.py with the two JSONL logs and finalized case manifest. It randomizes A/B and question order, producing review.json plus a private researcher-key.json. Give the participant only review.json. Use a researcher-prepared local review session, choose A/B/Neutral, and export ratings. The hosted participant-only page no longer offers file import; secure individual review delivery is pending. The site currently has owner-only access; participant access needs a deliberate sharing change or a separately hosted/local copy. File import happens in the browser, with no automatic submission or cross-device persistence. The participant returns the downloaded rating file via an agreed private channel.
 
 ## 6. Analyze after freezing
 
