@@ -4,7 +4,7 @@
 
 1. Open the hosted interface on the owner's signed-in device: https://motivation-memory-review.creamy-glade-9113.chatgpt.site . Access remains owner-private.
 2. Questions tab: show the standard prompts, the personalized patterns, and their three purposes. Brackets mean not instantiated, not a generated test set.
-3. Expand “How we would evaluate this” and “Questions for office hours.”
+3. Discuss the evaluation plan and TA questions in this guide; these are intentionally kept out of the participant interface.
 4. Optionally use “Open my question draft” for a local participant-approved development list. No private material is bundled into the hosted source; importing it renders locally. Do not accidentally expose sensitive notes while screen-sharing.
 5. Compare answers tab: show the hand-written demonstration of A/B/Neutral voting. Clearly state that this is UI demonstration, not evidence of effectiveness.
 

@@ -10,7 +10,7 @@ Two Claude Code skills for a research prototype on motivation-aware conversation
 
 [Open the hosted interface](https://motivation-memory-review.creamy-glade-9113.chatgpt.site). It is currently owner-private; screen-share it during office hours or arrange explicit viewer access. Publishing the page does not make it public.
 
-The **Questions** tab displays six standard prompts and twelve generic personalized-question patterns. **Open my question draft** lets a researcher inspect their private draft in the browser without uploading it. **Compare answers** contains a clearly labeled hand-written demo and accepts real blinded answer bundles later. No real participant questions, histories, or model-generated answers are shipped with the site. There is no central rating collection or persistent browser storage.
+The **Questions** tab displays six standard prompts and twelve generic personalized-question patterns. **Open my question draft** lets a researcher inspect their private draft in the browser without uploading it. **Compare answers** contains a clearly labeled hand-written demo and accepts real blinded answer bundles later through collapsed Researcher tools → Load answer pairs. No real participant questions, histories, or model-generated answers are shipped with the site. There is no central rating collection or persistent browser storage.
 
 **No model decision or generated answers are needed to review this MVP.** First agree on the conditions, question validity, model, budgets and cutoff. The current two systems compare retaining motivation explanations with excluding them; this is not yet a demonstration that a motivation-specific structure beats ordinary memory allowed to retain the same information.
 
