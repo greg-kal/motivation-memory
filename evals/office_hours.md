@@ -6,7 +6,7 @@
 2. Show the six standard prompts and twelve personalized patterns from `evals/question_bank.draft.md` in the repo.
 3. Discuss the evaluation plan and questions below; they are kept out of the participant interface.
 4. Review any participant-approved private development list locally, without publishing it.
-5. Open the site with `?demo=1` and choose Explore a demo to show A/B/Neutral voting. These are hand-written examples, not model results. The normal site has no question-bank or file-upload controls.
+5. Open the main site and choose Explore a demo to show A/B/Neutral voting. These are hand-written examples, not model results. The normal site has no question-bank or file-upload controls.
 
 ## Scope to propose
 

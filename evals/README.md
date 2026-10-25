@@ -18,7 +18,7 @@ From the repository root:
 python3 -m http.server 8765 --bind 127.0.0.1 --directory evals/review
 ```
 
-Open http://127.0.0.1:8765. Use `?demo=1` for the demo, or the prepared-review delivery described below. Files are read in the browser; the static page has no uploads, model calls, analytics, or browser persistence. Ratings are lost on reload unless exported. Exporting downloads a JSON file; it does not submit responses. Each participant must receive only their own bundle.
+Open http://127.0.0.1:8765. Use **Explore a demo** for the demo, or the prepared-review delivery described below. Files are read in the browser; the static page has no uploads, model calls, analytics, or browser persistence. Ratings are lost on reload unless exported. Exporting downloads a JSON file; it does not submit responses. Each participant must receive only their own bundle.
 
 ## Prepare real answers
 
@@ -50,4 +50,4 @@ Still needed: real cases, evidence review, model-generated answers, a same-infor
 
 The hosted page is now only the rating experience, titled “Motivation aware memory”. The question bank and planning materials live in this repository, not on the site. Question drafting remains in local researcher files. No memories are processed by this static page.
 
-A researcher prepares paired answers first. For approved local testing, put a blinded bundle at `evals/review/reviews/<opaque-id>.json` and open `?review=<opaque-id>`. Do not commit or publish real bundles: static assets are not participant-specific authorization, and an obscure URL is not access control. Production distribution to multiple participants requires per-participant authenticated storage/delivery, which is not implemented. Until then, run locally per participant or use a controlled researcher session. No actual review data is bundled today. `?demo=1` exposes the hand-written demo for office-hours demonstrations only.
+A researcher prepares paired answers first. For approved local testing, put a blinded bundle at `evals/review/reviews/<opaque-id>.json` and open `?review=<opaque-id>`. Do not commit or publish real bundles: static assets are not participant-specific authorization, and an obscure URL is not access control. Production distribution to multiple participants requires per-participant authenticated storage/delivery, which is not implemented. Until then, run locally per participant or use a controlled researcher session. No actual review data is bundled today. The main page’s **Explore a demo** button opens the labeled hand-written demonstration.

@@ -10,7 +10,7 @@ Two Claude Code skills for a research prototype on motivation-aware conversation
 
 [Open the hosted interface](https://motivation-memory-review.creamy-glade-9113.chatgpt.site). It is currently owner-private; screen-share it during office hours or arrange explicit viewer access. Publishing the page does not make it public.
 
-The hosted page is participant-facing only, titled **Motivation aware memory**. Question lists and planning notes are in this repo. Use `?demo=1` for the hand-written office-hours demonstration; the default page waits for a prepared review. There are no participant file-upload or question-authoring controls. Secure delivery of personal bundles to individual participants is still pending; do not publish real bundles as static assets. See [current delivery limits](evals/README.md#participant-only-site-current).
+The hosted page is participant-facing only, titled **Motivation aware memory**. Question lists and planning notes are in this repo. Use **Explore a demo** on the main site for the hand-written office-hours demonstration; the default page waits for a prepared review. There are no participant file-upload or question-authoring controls. Secure delivery of personal bundles to individual participants is still pending; do not publish real bundles as static assets. See [current delivery limits](evals/README.md#participant-only-site-current).
 
 **No model decision or generated answers are needed to review this MVP.** First agree on the conditions, question validity, model, budgets and cutoff. The current two systems compare retaining motivation explanations with excluding them; this is not yet a demonstration that a motivation-specific structure beats ordinary memory allowed to retain the same information.
 
