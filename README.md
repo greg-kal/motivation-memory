@@ -18,8 +18,6 @@ This comparison tests the value of retaining reasons relative to removing them. 
 ```sh
 git clone https://github.com/greg-kal/motivation-memory.git
 cd motivation-memory
-# Until this work is merged into main:
-git switch codex/evaluation-mvp
 python3 -m unittest discover -s tests
 ```
 
