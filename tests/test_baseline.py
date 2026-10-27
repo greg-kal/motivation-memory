@@ -11,6 +11,7 @@ sys.path.insert(0, str(SKILLS / "memory-shared"))
 import parse_export  # noqa: E402
 sys.path.insert(0, str(SKILLS / "baseline-shared"))
 import bmem  # noqa: E402
+import metrics  # noqa: E402
 import importlib.util  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("baseline_eval_run", SKILLS / "baseline-shared" / "eval_run.py")
@@ -354,6 +355,87 @@ class TestRetrievalBudget(Base):
         fake = FakeClaude(clusters=[])
         _, row = beval.ask(self.snap(), "q", 2000, {"model": "m", "version": "v"}, self.tmp / "logs", fake)
         self.assertEqual(row["candidate_ids"], ["m_0003", "m_0007"])
+
+
+class Flaky(FakeClaude):
+    """Replies with junk for the first `bad` calls of each stage listed in `stages`."""
+    def __init__(self, stages=(), bad=1, **kw):
+        super().__init__(**kw)
+        self.stages, self.bad, self.seen = stages, bad, {}
+
+    def __call__(self, prompt, settings, cwd=None):
+        for s in self.stages:
+            if f"Step {s} of 3" in prompt:
+                self.seen[s] = self.seen.get(s, 0) + 1
+                if self.seen[s] <= self.bad:
+                    self.prompts.append(prompt)
+                    return "not json"
+        return super().__call__(prompt, settings, cwd)
+
+
+class TestRetrievalFailures(Base):
+    ST = {"model": "m", "version": "v"}
+
+    def ask(self, fake, request="Should I do a PhD?"):
+        self.build()
+        return beval.ask(self.snap(), request, 2000, self.ST, self.tmp / "logs", fake)[1]
+
+    def test_one_bad_reply_is_retried_and_not_degraded(self):
+        row = self.ask(Flaky(stages=(1, 2)))
+        self.assertEqual(row["degraded"], [])
+        self.assertEqual(row["parse_errors"], [])
+        self.assertIn("m_0001", row["included_ids"])
+
+    def test_stage1_failure_falls_back_to_lexical_clusters(self):
+        row = self.ask(Flaky(stages=(1,), bad=2))
+        self.assertEqual(row["degraded"], ["stage1:lexical_fallback"])
+        self.assertEqual(row["clusters"], ["c_research_career"])  # "PhD" overlaps the description
+        self.assertEqual(row["parse_errors"], ["stage1"])
+
+    def test_stage1_failure_without_overlap_keeps_only_general(self):
+        row = self.ask(Flaky(stages=(1,), bad=2), request="zzz qqq")
+        self.assertEqual(row["clusters"], [])
+        self.assertEqual(row["candidate_ids"], ["m_0003", "m_0007"])
+
+    def test_stage2_failure_falls_back_to_candidate_order_under_budget(self):
+        row = self.ask(Flaky(stages=(2,), bad=2))
+        self.assertEqual(row["degraded"], ["stage2:candidate_order_fallback"])
+        self.assertEqual(row["included_ids"], row["candidate_ids"])
+        self.assertLessEqual(row["context_tokens"], row["budget_tokens"])
+
+    def test_selector_duplicates_and_unknown_ids_ignored(self):
+        row = self.ask(FakeClaude(ids=["m_0006", "m_0006", "nope", "m_0001"]))
+        self.assertEqual(row["included_ids"], ["m_0006", "m_0001"])
+
+    def test_oversized_first_record_does_not_block_smaller_ones(self):
+        self.build()
+        snap = self.snap()
+        mem = json.loads((snap / "memories.json").read_text())
+        budget = bmem.tok([mem["m_0003"]])
+        row = beval.ask(snap, "q", budget, self.ST, self.tmp / "logs", FakeClaude(ids=["m_0005", "m_0003"]))[1]
+        self.assertEqual(row["included_ids"], ["m_0003"])
+        self.assertEqual(row["dropped_over_budget"], ["m_0005"])
+
+
+class TestMetrics(Base):
+    def test_scores_from_logs_and_gold(self):
+        import metrics
+        self.build()
+        fake = FakeClaude(ids=["m_0001", "m_0007"])
+        beval.ask(self.snap(), "Should I do a PhD?", 2000, {"model": "m", "version": "v"}, self.tmp / "logs", fake)
+        gold = {"Should I do a PhD?": {"baseline": {"clusters": ["c_research_career"],
+                                                     "memory_ids": ["m_0001", "m_0002"]}}}
+        r = metrics.report(gold, [self.tmp / "logs" / "baseline.jsonl"])["baseline"]
+        self.assertEqual((r["n"], r["cluster_recall"], r["memory_recall"], r["precision"]), (1, 1.0, 0.5, 0.5))
+        self.assertEqual(metrics.report({}, [self.tmp / "logs" / "baseline.jsonl"]), {})
+
+    def test_shipped_gold_ids_exist_in_both_example_stores(self):
+        gold = json.loads((ROOT / "examples" / "gold" / "synthetic.json").read_text())
+        for conds in gold.values():
+            for cond, g in conds.items():
+                d = ROOT / "examples" / ("baseline-synthetic" if cond == "baseline" else "synthetic") / "memory"
+                mem = json.loads((d / "memories.json").read_text())
+                self.assertLessEqual(set(g["memory_ids"]), set(mem))
 
 
 class TestMatchedConditions(Base):

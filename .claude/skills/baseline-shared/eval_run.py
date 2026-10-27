@@ -141,6 +141,23 @@ def _check_log_dir(log_dir, snap):
     return p
 
 
+def _select(prompt, key, settings, call):
+    """One model call that must return {key: [...]}; retry once on a parse error. Returns (list|None, raw)."""
+    for _ in range(2):
+        raw = call(prompt, settings)
+        v = _json(raw, key)
+        if v is not None:
+            return v, raw
+    return None, raw
+
+
+def _lexical(request, clusters, k=2):
+    """Stage-1 fallback: top-k clusters by word overlap with the request (zero overlap = none)."""
+    q = set(re.findall(r"[a-z0-9]{3,}", request.lower()))
+    score = lambda c: len(q & set(re.findall(r"[a-z0-9]{3,}", f"{c['name']} {c['description']}".lower())))
+    return [c["id"] for c in sorted(clusters, key=lambda c: -score(c))[:k] if score(c)]
+
+
 def ask(snap, request, budget, settings, log_dir, call=claude):
     snap = Path(snap)
     if not (snap / "FROZEN").exists():
@@ -154,16 +171,27 @@ def ask(snap, request, budget, settings, log_dir, call=claude):
     clusters = {c["id"]: c for c in idx["clusters"]}
     index = [{k: c[k] for k in ("id", "name", "description")} for c in idx["clusters"]]
 
-    r1 = call(STAGE1.format(index=json.dumps(index, indent=1, ensure_ascii=False), request=request), settings)
-    picked = [c for c in (_json(r1, "clusters") or []) if c in clusters]
+    degraded = []  # fallbacks used; analysis should exclude or report these rows
+    got, r1 = _select(STAGE1.format(index=json.dumps(index, indent=1, ensure_ascii=False), request=request),
+                      "clusters", settings, call)
+    if got is None:
+        degraded.append("stage1:lexical_fallback")
+        got = _lexical(request, index)
+    picked = [c for c in got if c in clusters]
     cand = []
     for cid in picked + [GENERAL]:
         cand += [m for m in clusters.get(cid, {}).get("memory_ids", []) if m in mem and m not in cand]
     rows = [{**mem[m], "tokens": tok(mem[m])} for m in cand]
 
-    r2 = call(STAGE2.format(budget=budget, candidates=json.dumps(rows, indent=1, ensure_ascii=False),
-                            request=request), settings) if rows else '{"memory_ids": []}'
-    ranked = [m for m in dict.fromkeys(_json(r2, "memory_ids") or []) if m in cand]
+    if rows:
+        got, r2 = _select(STAGE2.format(budget=budget, candidates=json.dumps(rows, indent=1, ensure_ascii=False),
+                                        request=request), "memory_ids", settings, call)
+        if got is None:
+            degraded.append("stage2:candidate_order_fallback")
+            got = cand
+    else:
+        got, r2 = [], '{"memory_ids": []}'
+    ranked = [m for m in dict.fromkeys(got) if m in cand]
     ctx, included, dropped = [], [], []
     for m in ranked:  # budget is enforced here, by code, whatever the selector returned
         if tok(ctx + [mem[m]]) <= budget:
@@ -178,6 +206,7 @@ def ask(snap, request, budget, settings, log_dir, call=claude):
            "dropped_over_budget": dropped,
            "parse_errors": [s for s, r, k in (("stage1", r1, "clusters"), ("stage2", r2, "memory_ids"))
                             if _json(r, k) is None],
+           "degraded": degraded,
            "operations": ["stage1:select_clusters", "stage2:select_memories", "stage3:answer"],
            "settings": {"cmd": command(settings), "version": settings["version"], "templates": TEMPLATES_SHA,
                         "fingerprint": fingerprint(settings)},
