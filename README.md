@@ -1,13 +1,13 @@
 # Motivation-aware memory
 
-A research prototype for building persistent memory from ChatGPT or Claude conversation exports and comparing the usefulness of two memory systems. Anyone who clones this repository can build their own memories and run the evaluation interface locally. Access to the hosted demo is **not required**.
+A research prototype for building persistent memory from ChatGPT or Claude conversation exports and comparing answer conditions. Anyone who clones this repository can build their own memories and run the evaluation interface locally. Access to the hosted demo is **not required**.
 
-The current conditions are:
+The current memory builds are:
 
 - **Motivation-aware:** goals, motivations, preferences, constraints, events and facts in overlapping goal-centered clusters.
 - **Baseline:** goals, preferences, constraints, experiences and facts in goal-centered clusters, with explanations of motivations excluded.
 
-This comparison tests the value of retaining reasons relative to removing them. It does not yet isolate whether special organization beats an ordinary memory system permitted to retain the same information. See [baseline design](docs/baseline-condition.md).
+The shared answer runner also supports **no memory** (an empty personal context with the same Claude model) and **no clustering** (the motivation store's same records, selected without a cluster index). Thus the two ablations are removal of motivations and removal of clusters. The existing review UI remains pairwise A/B/Neutral; four-way ranking is deferred. The motivation-versus-baseline comparison tests retaining reasons, not whether the structure beats an ordinary memory system allowed to retain the same information. See [baseline design](docs/baseline-condition.md).
 
 ## Requirements and clone
 
@@ -44,7 +44,7 @@ The participant sees their questions, two anonymized answers, and **A / B / Neut
 <details>
 <summary><strong>User evaluation questions (all 36)</strong></summary>
 
-We test these 36 questions across four architectures: a baseline, our motivation-aware memory, and two ablations—one without motivation-awareness and one without clustering. Users rank their preferences among the answers to compare the architectures.
+The draft questionnaire has 12 fixed motivation questions, 12 history-specific motivation questions, and 12 fixed controls. `evals/question_bank.draft.json` contains all 36. Each approved question can be answered under no memory, baseline/no motivations, motivation-aware, and no clustering conditions. The current UI compares any two conditions at a time; four-way rankings are future work.
 
 ### Fixed motivation-focused questions (1–12)
 
@@ -150,13 +150,13 @@ Use a pseudonym, not a name. If only one build exists, omit `--baseline-memory`.
 
 ### 3. Prepare the participant's questions
 
-The expandable **User evaluation questions** section above contains the full questionnaire. Questions 1–12 and 25–36 stay identical for everyone. Questions 13–24 are tailored to each participant's original chat history and checked with them before they see answers. Keep the wording neutral and do not include the motivation being tested in the question.
+The expandable **User evaluation questions** section above contains the full questionnaire. Questions 1–12 and 25–36 stay identical for everyone. Questions 13–24 are tailored to each participant's original chat history and checked with them before they see answers. Keep the wording neutral and do not include the motivation being tested in the question. `evals/question_bank.draft.json` is the machine-readable template.
 
 After review, create `evals/private/p02/labels/cases.final.json` containing only the eligible items. Each must include `id`, `question`, and `status` set to `approved_development` or `frozen_held_out`, plus the private evidence/rubric fields. Replace all bracketed placeholders. Keep development and held-out sets in separate files/runs. These status flags record a human decision; they do not establish independence by themselves.
 
 ### 4. Agree on settings, then generate answers
 
-The current runner uses Claude Code. Other providers/open-weight models require a runner adapter; the interface itself is model-independent. Pin the same answer model, retrieval budget, prompts and model flags for both conditions. Persistent-memory budgets must also be matched separately. The repo uses an approximate chars/4 token estimator; memory counts alone are not an efficiency measure.
+The current runner uses Claude Code for every condition, including no memory. Other providers/open-weight models require a runner adapter. Pin the same answer model, retrieval budget, prompts and model flags across conditions. Persistent-memory budgets must also be matched separately. The repo uses an approximate chars/4 token estimator; memory counts alone are not an efficiency measure.
 
 Probe isolation, then freeze both stores:
 
@@ -168,6 +168,9 @@ python3 .claude/skills/baseline-shared/eval_run.py snapshot \
 python3 .claude/skills/baseline-shared/eval_run.py snapshot \
   --memory ~/memory-study/p02/motivation --condition motivation \
   --out evals/private/p02/snapshots/motivation
+python3 .claude/skills/baseline-shared/eval_run.py snapshot \
+  --memory ~/memory-study/p02/motivation --condition no_clustering \
+  --out evals/private/p02/snapshots/no_clustering
 ```
 
 The probe must report isolated; investigate otherwise. Snapshot destinations must be empty. Use the **same condition-agnostic runner** for both; do not compare the older `memory-shared/eval_run.py` output against this one.
@@ -179,13 +182,15 @@ python3 evals/run_answers.py \
   --cases evals/private/p02/labels/cases.final.json \
   --baseline-snapshot evals/private/p02/snapshots/baseline \
   --motivation-snapshot evals/private/p02/snapshots/motivation \
+  --no-clustering-snapshot evals/private/p02/snapshots/no_clustering \
+  --include-no-memory \
   --model YOUR_MODEL_ID --budget 800 \
   --log evals/private/p02/logs/run01
 python3 .claude/skills/baseline-shared/eval_run.py check-settings \
   evals/private/p02/logs/run01/*.jsonl
 ```
 
-This step makes model calls, with costs and text transmission to the configured provider. It stops on failure and preserves partial logs. Do not selectively rerun poor answers; diagnose technical failures and follow the same documented retry rule for both conditions. A retry needs a fresh log directory, preserving the previous run.
+This step makes model calls, with costs and text transmission to the configured provider. Omit `--no-clustering-snapshot` and `--include-no-memory` to run only the original pair. It stops on failure and preserves partial logs. Do not selectively rerun poor answers; diagnose technical failures and follow the same documented retry rule for all conditions. A retry needs a fresh log directory, preserving the previous run.
 
 ### 5. Blind answers and review locally
 
@@ -199,7 +204,7 @@ python3 evals/serve_review.py \
   --review evals/private/p02/review/run01/review.json --port 0
 ```
 
-The packager randomizes question order and A/B positions, checks matched settings and retrieval budgets, and writes two files:
+The packager randomizes question order and A/B positions, checks matched settings and retrieval budgets, and writes two files. To compare a different pair, pass their two log paths as `--left-log` and `--right-log`:
 
 - `review.json`: participant questions and blinded answers.
 - `researcher-key.json`: condition mappings, logs and private rubrics. Do not give this to the reviewer before rating.
@@ -218,9 +223,9 @@ The [draft protocol](evals/draft_protocol.md) proposes participant-level prefere
 - `examples/`: fictional fixtures for storage/software checks, not research results.
 - `tests/`: deterministic checks of data handling and review tooling, not proof of personalized usefulness.
 
-Implemented: parsing ChatGPT/Claude exports; evidence-linked JSON memory with overlapping clusters and revisions; model-guided extraction/selection; frozen isolated answer calls; local paired review and ratings export. Models make semantic judgments; Python validates and persists their operations.
+Implemented: parsing ChatGPT/Claude exports; evidence-linked JSON memory with overlapping clusters and revisions; model-guided extraction/selection; no-memory and no-clustering answer conditions in the shared runner; local paired review and ratings export. Models make semantic judgments; Python validates and persists their operations.
 
-Pending: finalized study models/budgets; independently validated questions; same-information ordinary-memory baseline; automated question generation/validation; aggregate analysis; secure multi-user hosted delivery. Three architectures and new model training are not currently implemented. See [baseline details](docs/baseline-condition.md) and [participant workflow](evals/participant_workflow.md).
+Pending: finalized study models/budgets; independently validated history-specific questions; four-way ranking and rank scoring; same-information ordinary-memory baseline; automated question generation/validation; aggregate analysis; secure multi-user hosted delivery. New model training is not implemented. See [baseline details](docs/baseline-condition.md) and [participant workflow](evals/participant_workflow.md).
 
 ## Privacy
 

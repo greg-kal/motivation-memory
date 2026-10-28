@@ -458,6 +458,28 @@ class TestMatchedConditions(Base):
         with self.assertRaises(SystemExit):  # wrong condition label for the store
             beval.snapshot(self.out, "motivation", self.tmp / "x")
 
+    def test_no_memory_and_no_clustering_ablations(self):
+        self.build()
+        snap = beval.snapshot(MOTIVATION_EXAMPLE, "no_clustering", self.tmp / "flat")
+        regular = beval.snapshot(MOTIVATION_EXAMPLE, "motivation", self.tmp / "clustered")
+        self.assertEqual(json.loads((snap / "index.json").read_text())["clusters"], [])
+        self.assertEqual((snap / "memories.json").read_text(), (regular / "memories.json").read_text())
+        fake = FakeClaude()
+        _, flat = beval.ask(snap, "Should I do a PhD?", 2000, {"model": "m", "version": "v"},
+                            self.tmp / "logs", fake)
+        self.assertEqual(flat["condition"], "no_clustering")
+        self.assertEqual(flat["candidate_ids"], list(json.loads((snap / "memories.json").read_text())))
+        self.assertEqual(len(fake.prompts), 2)
+        empty = FakeClaude()
+        _, plain = beval.ask(None, "Should I do a PhD?", 2000, {"model": "m", "version": "v"},
+                             self.tmp / "logs", empty)
+        self.assertEqual((plain["condition"], plain["context_tokens"], plain["candidate_ids"]),
+                         ("no_memory", 0, []))
+        self.assertEqual(len(empty.prompts), 1)
+        self.assertIn('<memory>\n[]\n</memory>', empty.prompts[0])
+        self.assertNotIn('independent research', empty.prompts[0])
+        self.assertEqual(plain["settings"]["fingerprint"], flat["settings"]["fingerprint"])
+
     def test_skill_quotes_shared_instruction_and_isolation_flags(self):
         self.assertIn(beval.SHARED_INSTRUCTION, (SKILLS / "use-baseline-memory" / "SKILL.md").read_text())
         cmd = beval.command({"model": "m"})

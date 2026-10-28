@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Condition-agnostic evaluation: frozen snapshots + isolated, tool-less model calls.
 
-Run EVERY condition (baseline and motivation-aware) through this one runner so the prompts, the
-retrieval budget, the model flags and the tool allowances are identical. It reads either store
-format (baseline `memory_ids`, motivation-aware `members`) and reduces both to the same projection.
+Run every condition through this runner so the answer prompt, retrieval budget, model flags,
+and tool allowances match. It reads either store format (baseline `memory_ids`, motivation-aware
+`members`) and reduces both to the same projection.
 
-  eval_run.py snapshot --memory DIR --condition baseline|motivation --out SNAP
+  eval_run.py snapshot --memory DIR --condition baseline|motivation|no_clustering --out SNAP
       copy ONLY the test-time projection of active records + active cluster index; no evidence,
       excerpts, archive, revisions or logs. Mark FROZEN and make files read-only. Baseline
       snapshots are refused while the store fails validation or has unacknowledged boundary flags.
-  eval_run.py ask --snapshot SNAP --prompt TEXT --budget TOKENS --model MODEL --log LOGDIR
-      three fresh `claude -p` processes, all tools disabled, each in a new empty temp directory:
-      1) cluster index -> chosen clusters, 2) candidate records -> prioritized IDs,
-      3) budget-bounded context -> answer. Prints only the answer; IDs, sizes and settings go to
+  eval_run.py ask --snapshot SNAP|--no-memory --prompt TEXT --budget TOKENS --model MODEL --log LOGDIR
+      clustered conditions use three fresh `claude -p` processes; no_clustering uses two;
+      no_memory uses one. All disable tools and use empty temporary working directories.
+      Clustered steps: 1) choose clusters, 2) prioritize candidate records,
+      3) answer from budget-bounded context. Prints only the answer; IDs, sizes and settings go to
       LOGDIR/<condition>.jsonl (LOGDIR must be outside the snapshot and any memory directory).
   eval_run.py probe --model MODEL      canary checks that the call flags actually isolate
   eval_run.py check-settings LOG...    confirm every logged call used identical settings
@@ -73,7 +74,10 @@ def snapshot(memory, condition, out):
         open_flags = [f["target"] for f in s.lint() if not f["acknowledged"]]
         if open_flags:
             sys.exit(f"unacknowledged boundary flags {open_flags}: rewrite or `bmem.py ack` them first")
-    clusters, live = load_condition(memory, condition)
+    source = "motivation" if condition == "no_clustering" else condition
+    clusters, live = load_condition(memory, source)
+    if condition == "no_clustering":
+        clusters = []
     dst = Path(out)
     if dst.exists() and any(dst.iterdir()):
         sys.exit(f"{dst} is not empty")
@@ -132,8 +136,8 @@ def _json(text, key):
 
 def _check_log_dir(log_dir, snap):
     p = Path(log_dir).resolve()
-    snap = Path(snap).resolve()
-    if p == snap or snap in p.parents:
+    snap = Path(snap).resolve() if snap is not None else None
+    if snap is not None and (p == snap or snap in p.parents):
         sys.exit("log directory must be outside the snapshot")
     for d in (p, *p.parents):
         if (d / "memories.json").exists():
@@ -159,27 +163,34 @@ def _lexical(request, clusters, k=2):
 
 
 def ask(snap, request, budget, settings, log_dir, call=claude):
-    snap = Path(snap)
-    if not (snap / "FROZEN").exists():
+    snap = Path(snap) if snap is not None else None
+    if snap is not None and not (snap / "FROZEN").exists():
         sys.exit(f"{snap} is not a frozen snapshot; run `snapshot` first")
     if not isinstance(budget, int) or budget <= 0:
         sys.exit("--budget must be a positive integer (tokens)")
     log_dir = _check_log_dir(log_dir, snap)
-    idx = json.loads((snap / "index.json").read_text())
-    mem = json.loads((snap / "memories.json").read_text())
+    idx = json.loads((snap / "index.json").read_text()) if snap is not None else {"condition": "no_memory", "clusters": []}
+    mem = json.loads((snap / "memories.json").read_text()) if snap is not None else {}
+    if idx.get("condition") not in ("baseline", "motivation", "no_clustering", "no_memory"):
+        sys.exit("unknown snapshot condition")
+    if idx.get("condition") == "no_clustering" and idx["clusters"]:
+        sys.exit("no_clustering snapshot must not contain clusters")
     settings = {**settings, "version": settings.get("version") or claude_version()}
     clusters = {c["id"]: c for c in idx["clusters"]}
     index = [{k: c[k] for k in ("id", "name", "description")} for c in idx["clusters"]]
 
     degraded = []  # fallbacks used; analysis should exclude or report these rows
-    got, r1 = _select(STAGE1.format(index=json.dumps(index, indent=1, ensure_ascii=False), request=request),
-                      "clusters", settings, call)
-    if got is None:
-        degraded.append("stage1:lexical_fallback")
-        got = _lexical(request, index)
-    picked = [c for c in got if c in clusters]
-    cand = []
-    for cid in picked + [GENERAL]:
+    r1 = '{"clusters": []}'
+    picked = []
+    if idx["condition"] not in ("no_memory", "no_clustering"):
+        got, r1 = _select(STAGE1.format(index=json.dumps(index, indent=1, ensure_ascii=False), request=request),
+                          "clusters", settings, call)
+        if got is None:
+            degraded.append("stage1:lexical_fallback")
+            got = _lexical(request, index)
+        picked = [c for c in got if c in clusters]
+    cand = list(mem) if idx["condition"] == "no_clustering" else []
+    for cid in picked + ([GENERAL] if idx["condition"] not in ("no_memory", "no_clustering") else []):
         cand += [m for m in clusters.get(cid, {}).get("memory_ids", []) if m in mem and m not in cand]
     rows = [{**mem[m], "tokens": tok(mem[m])} for m in cand]
 
@@ -200,14 +211,15 @@ def ask(snap, request, budget, settings, log_dir, call=claude):
             dropped.append(m)
 
     answer = call(STAGE3.format(memory=json.dumps(ctx, indent=1, ensure_ascii=False), request=request), settings)
-    row = {"at": now(), "condition": idx.get("condition"), "snapshot": str(snap.resolve()),
-           "request": request, "budget_tokens": budget, "context_tokens": tok(ctx),
+    row = {"at": now(), "condition": idx.get("condition"), "snapshot": str(snap.resolve()) if snap else None,
+           "request": request, "budget_tokens": budget, "context_tokens": tok(ctx) if snap else 0,
            "clusters": picked, "candidate_ids": cand, "selected_ids": ranked, "included_ids": included,
            "dropped_over_budget": dropped,
            "parse_errors": [s for s, r, k in (("stage1", r1, "clusters"), ("stage2", r2, "memory_ids"))
                             if _json(r, k) is None],
            "degraded": degraded,
-           "operations": ["stage1:select_clusters", "stage2:select_memories", "stage3:answer"],
+           "operations": (["stage1:select_clusters"] if idx["condition"] not in ("no_memory", "no_clustering") else []) +
+                         (["stage2:select_memories"] if rows else []) + ["stage3:answer"],
            "settings": {"cmd": command(settings), "version": settings["version"], "templates": TEMPLATES_SHA,
                         "fingerprint": fingerprint(settings)},
            "answer": answer}
@@ -268,14 +280,17 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("snapshot"); p.add_argument("--memory", required=True); p.add_argument("--out", required=True)
-    p.add_argument("--condition", required=True, choices=["baseline", "motivation"])
+    p.add_argument("--condition", required=True, choices=["baseline", "motivation", "no_clustering"])
     for name in ("ask", "probe"):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="pin the same model for every condition")
         p.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"])
         p.add_argument("--bare", action="store_true", help="skip CLAUDE.md/auto-memory/hooks; needs ANTHROPIC_API_KEY")
         if name == "ask":
-            p.add_argument("--snapshot", required=True); p.add_argument("--prompt", required=True)
+            target = p.add_mutually_exclusive_group(required=True)
+            target.add_argument("--snapshot")
+            target.add_argument("--no-memory", action="store_true")
+            p.add_argument("--prompt", required=True)
             p.add_argument("--budget", type=int, required=True, help="retrieved-context tokens")
             p.add_argument("--log", required=True, help="log directory outside the snapshot")
     p = sub.add_parser("check-settings"); p.add_argument("logs", nargs="+")

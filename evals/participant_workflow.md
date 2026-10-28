@@ -1,6 +1,6 @@
 # Participant workflow: one private workspace per person
 
-Current implementation: local intake/audit and draft template creation; memory build skills; isolated answer runner; blinded pairing; browser review and rating export. Question drafting and evidence validation still require researcher review. There is no automatic model-based question generator, unified one-click build, or rating aggregation yet. Do not describe those as implemented.
+Current implementation: local intake/audit and 36-question draft template creation; memory build skills; four answer conditions in the shared runner; blinded pairwise review and rating export. Question drafting and evidence validation still require researcher review. There is no automatic model-based question generator, four-way ranking, rank scoring, or rating aggregation yet.
 
 ## 1. Intake (no model calls)
 
@@ -22,17 +22,17 @@ Omit the baseline argument if it is still being built. This creates ignored `eva
 
 ## 3. Prepare labels and prompts separately
 
-Copy the six standard prompts exactly. Researcher drafts twelve grounded cases under predefined patterns, with source references, cutoff, acceptable alternatives and forbidden assumptions. Participant checks relevance; researcher checks original-message interpretation, chronology and evidence availability. Keep labels and held-out requests outside all workspaces used by the memory-build assistant. The ignored private workspace is an organizational boundary, not an OS security boundary. A model build session with broad file access can still open it: use an isolated build folder and restricted permissions.
+Copy the twelve fixed motivation prompts and twelve fixed controls exactly. Researcher drafts twelve grounded motivation cases under predefined patterns, with source references, cutoff, acceptable alternatives and forbidden assumptions. Participant checks relevance; researcher checks original-message interpretation, chronology and evidence availability. Keep labels and held-out requests outside all workspaces used by the memory-build assistant. The ignored private workspace is an organizational boundary, not an OS security boundary. A model build session with broad file access can still open it: use an isolated build folder and restricted permissions.
 
 Before running, finalize a minimal manifest containing IDs and exact questions. Keep a separate frozen rubric file. Do not pass labels to the answering model. No placeholder item should be scored. Match source histories, build model/settings, actual persistent budget and retrieval budget. Audit the full archive range separately from retained-evidence dates; the last retained citation is not the ingestion cutoff.
 
 ## 4. Generate matched answers
 
-Run `.claude/skills/baseline-shared/eval_run.py probe` on the configured machine. Snapshot each condition using that same runner, then ask the identical prompt under the same pinned model and budget. See evals/README.md for the existing command sequence. The runner sends selected text to the model provider. Real user data processing requires participant authorization. No provider calls occur in init_participant.py or the browser reviewer.
+Run `.claude/skills/baseline-shared/eval_run.py probe` on the configured machine. Snapshot both memory builds using the shared runner, then derive `no_clustering` from the motivation store. `run_answers.py --include-no-memory --no-clustering-snapshot PATH` adds the two additional conditions. See the root README for the command sequence. The runner sends selected text to the model provider. Real user data processing requires participant authorization. No provider calls occur in init_participant.py or the browser reviewer.
 
 ## 5. Blind, rate, return
 
-Use evals/prepare_review.py with the two JSONL logs and finalized case manifest. It randomizes A/B and question order, producing review.json plus a private researcher-key.json. Give the participant only review.json. Run `python3 evals/serve_review.py --review PATH_TO_REVIEW_JSON --port 0` locally, choose A/B/Neutral, and export ratings. The launcher loads the prepared bundle directly; no participant upload or hosted access is required. Secure remote individual review delivery is pending. The site currently has owner-only access; participant access needs a deliberate sharing change or a separately hosted/local copy. File import happens in the browser, with no automatic submission or cross-device persistence. The participant returns the downloaded rating file via an agreed private channel.
+Use evals/prepare_review.py with the two logs for the chosen comparison and finalized case manifest. It randomizes A/B and question order, producing review.json plus a private researcher-key.json. Give the participant only review.json. Run `python3 evals/serve_review.py --review PATH_TO_REVIEW_JSON --port 0` locally, choose A/B/Neutral, and export ratings. The launcher loads the prepared bundle directly; no participant upload or hosted access is required. Secure remote individual review delivery is pending. The site currently has owner-only access; participant access needs a deliberate sharing change or a separately hosted/local copy. File import happens in the browser, with no automatic submission or cross-device persistence. The participant returns the downloaded rating file via an agreed private channel.
 
 ## 6. Analyze after freezing
 

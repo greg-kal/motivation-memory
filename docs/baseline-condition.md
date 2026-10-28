@@ -2,6 +2,8 @@
 
 The baseline is standard goal-aware personalization. It stores goals, preferences, constraints, experiences and facts in goal-centered clusters. It does not extract motivations or explain why goals matter. It is meant to be strong: everything except the motivation layer matches the motivation-aware condition.
 
+The evaluation runner also supports a no-memory answer (`ask --no-memory`) and a no-clustering snapshot derived from the motivation store (`snapshot --condition no_clustering`). These produce additional answer logs; the current participant review compares two logs at a time.
+
 ## Files
 
 | Path | Role |

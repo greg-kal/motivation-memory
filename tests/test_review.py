@@ -54,3 +54,14 @@ class LocalWorkflowTest(unittest.TestCase):
                 with self.assertRaises(ValueError):module.questions(p)
             p.write_text(json.dumps([{'id':'c','status':'approved_development','question':'Question?'}]))
             self.assertEqual(len(module.questions(p)),1)
+            p.write_text(json.dumps([{'id':'c','status':'approved_development',
+                                      'question':'What does `[x * 2 for x in range(4)]` return?'}]))
+            self.assertEqual(len(module.questions(p)),1)
+    def test_question_bank_has_twelve_items_per_set(self):
+        import json
+        rows=json.loads((Path(__file__).parents[1]/'evals/question_bank.draft.json').read_text())
+        self.assertEqual([r['id'] for r in rows],
+                         [f'S{i:02d}' for i in range(1,13)]+[f'H{i:02d}' for i in range(1,13)]+
+                         [f'C{i:02d}' for i in range(1,13)])
+        self.assertTrue(all(r['status']=='placeholder_not_runnable' for r in rows[12:24]))
+        self.assertEqual(sum('[' in r['question'] for r in rows[:12]+rows[24:]),1)

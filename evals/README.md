@@ -5,8 +5,8 @@ Start with the [repo-wide setup and walkthrough](../README.md). It covers clonin
 ## Tools
 
 - `init_participant.py`: creates an ignored private workspace and audits completed stores; no model calls.
-- `question_bank.draft.json` / `.md`: six standard prompts plus twelve grounded question patterns, not validated participant questions.
-- `run_answers.py`: runs approved case manifests through both frozen snapshots using the existing shared runner. Requires Claude authentication and an explicit model/budget; makes provider calls.
+- `question_bank.draft.json` / `.md`: twelve fixed motivation prompts, twelve grounded motivation patterns, and twelve fixed controls; not validated participant questions.
+- `run_answers.py`: runs approved cases through the two memory snapshots, optionally adding no-memory and no-clustering answers. Requires Claude authentication and an explicit model/budget; makes provider calls.
 - `prepare_review.py`: checks paired logs and randomizes cases/A-B positions; writes a blinded review and separate researcher key.
 - `serve_review.py`: opens the local interface, optionally loading one review. Uses only a temporary static directory and loopback networking; no raw-memory ingestion or model calls.
 - `draft_protocol.md`: planned study/analysis, not completed evidence or analysis software.
@@ -24,4 +24,4 @@ Export ratings before closing. The participant does not need to upload files. Th
 
 ## Analysis boundaries
 
-This is human preference evaluation, not RLHF training. Neutral and missing are different. Deduplicate revised exports; unblind using the matching private run ID and key. Summarize by participant and report development/new-user results separately. The current baseline deliberately excludes reasons, so this comparison alone cannot establish a structural advantage over a same-information ordinary memory system. See the draft protocol for planned evidence checks, resource statistics and small-sample limitations.
+This is human preference evaluation, not RLHF training. Neutral and missing are different. The current UI compares two conditions at a time; four-way ranking and rank scoring are pending. Deduplicate revised exports; unblind using the matching private run ID and key. Summarize by participant and report development/new-user results separately. The current baseline deliberately excludes reasons, so this comparison alone cannot establish a structural advantage over a same-information ordinary memory system. See the draft protocol for planned evidence checks, resource statistics and small-sample limitations.
