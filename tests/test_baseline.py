@@ -1,5 +1,5 @@
-"""Checks for the baseline condition: cutoff, evidence refs, duplicates, overlapping clusters,
-superseded records, motivation leakage, eval write protection, retrieval budget, matched settings.
+"""Checks for the goals-only condition: cutoff, evidence refs, duplicates, overlapping clusters,
+superseded records, rationale leakage, eval write protection, retrieval budget, matched settings.
 Run: python3 -m unittest discover -s tests
 """
 import hashlib, json, os, shutil, sys, tempfile, unittest
@@ -21,9 +21,9 @@ from bmem import MemError, Store  # noqa: E402
 
 EXPORT = ROOT / "examples" / "synthetic" / "conversations.json"
 OPS = ROOT / "examples" / "baseline-synthetic" / "ops_batch_0001.json"
-MOTIVATION_EXAMPLE = ROOT / "examples" / "synthetic" / "memory"
+GOALS_RATIONALE_EXAMPLE = ROOT / "examples" / "synthetic" / "memory"
 CUTOFF = "2025-04-01"
-MOTIVE = "I want to see if I actually enjoy independent research first"
+RATIONALE_TEXT = "I want to see if I actually enjoy independent research first"
 
 
 def ev(conv, msg, at, **kw):
@@ -72,7 +72,7 @@ class Base(unittest.TestCase):
         return Store(self.out)
 
     def snap(self, s=None, name="snap"):
-        return beval.snapshot(self.out, "baseline", self.tmp / name)
+        return beval.snapshot(self.out, "goals_only", self.tmp / name)
 
     def files_blob(self, d):
         return "".join(p.read_text() for p in Path(d).rglob("*") if p.is_file())
@@ -225,12 +225,15 @@ class TestSuperseded(Base):
                 s.update_memory("m_0001", ch, live())
 
 
-class TestMotivationLeakage(Base):
-    def test_schema_has_no_motivation_category_or_extra_fields(self):
+class TestRationaleLeakage(Base):
+    def test_schema_has_no_rationale_category_or_extra_fields(self):
         s = self.build()
         base = {"content": "x", "support": "explicit", "evidence": [ev("conv-A", "a1", "2025-01-10")]}
-        for bad in ({**base, "type": "motivation"}, {**base, "type": "goal", "reason": "to test enjoyment"},
-                    {**base, "type": "goal", "importance": 0.9}, {**base, "type": "goal", "motivation_link": "m_1"}):
+        for bad in ({**base, "type": "rationale"}, {**base, "type": "motivation"},
+                    {**base, "type": "goal", "reason": "to test enjoyment"},
+                    {**base, "type": "goal", "importance": 0.9},
+                    {**base, "type": "goal", "goal_ids": ["m_1"]},
+                    {**base, "type": "goal", "motivation_link": "m_1"}):
             with self.assertRaises(MemError):
                 s.add_memory(bad)
         with self.assertRaises(MemError):
@@ -253,22 +256,22 @@ class TestMotivationLeakage(Base):
         s.transaction(lambda: s.update_cluster("c_research_career", description="PhD choice, and why it matters"))
         self.assertFalse(Store(self.out).lint()[0]["acknowledged"])  # edited text needs a fresh ack
 
-    def test_excluded_motivation_text_never_reaches_answering_model(self):
+    def test_excluded_rationale_text_never_reaches_answering_model(self):
         s = self.build()
         s.transaction(lambda: s.add_memory({  # excerpt quotes the reason; the record does not
             "content": "Wants to try independent research.", "type": "goal", "support": "explicit",
-            "clusters": ["c_research_career"], "evidence": [ev("conv-A", "a1", "2025-01-10", excerpt=MOTIVE)]}))
-        self.assertIn(MOTIVE, (self.out / "archive" / "evidence.jsonl").read_text())
+            "clusters": ["c_research_career"], "evidence": [ev("conv-A", "a1", "2025-01-10", excerpt=RATIONALE_TEXT)]}))
+        self.assertIn(RATIONALE_TEXT, (self.out / "archive" / "evidence.jsonl").read_text())
         snap = self.snap()
         self.assertEqual(sorted(p.name for p in snap.iterdir()), ["FROZEN", "index.json", "memories.json"])
         blob = self.files_blob(snap)
-        for leaked in (MOTIVE, "excerpt", "evidence", "conv-A", "revision", "batches_done", "build_model"):
+        for leaked in (RATIONALE_TEXT, "excerpt", "evidence", "conv-A", "revision", "batches_done", "build_model"):
             self.assertNotIn(leaked, blob)
         fake = FakeClaude()
         beval.ask(snap, "Should I do a PhD?", 2000, {"model": "m", "version": "v"}, self.tmp / "logs", fake)
         self.assertEqual(len(fake.prompts), 3)
         for p in fake.prompts:
-            self.assertNotIn(MOTIVE, p)
+            self.assertNotIn(RATIONALE_TEXT, p)
             self.assertNotIn("enjoy", p)
             self.assertNotIn("evidence", p)
 
@@ -346,7 +349,7 @@ class TestRetrievalBudget(Base):
         self.assertLessEqual(row["context_tokens"], budget)
         memory = json.loads(fake.prompts[2].split("<memory>\n")[1].split("\n</memory>")[0])
         self.assertEqual([m["id"] for m in memory], ["m_0006", "m_0003"])
-        logged = json.loads((self.tmp / "logs" / "baseline.jsonl").read_text())
+        logged = json.loads((self.tmp / "logs" / "goals_only.jsonl").read_text())
         self.assertEqual(logged["included_ids"], ["m_0006", "m_0003"])
         self.assertNotIn("m_0006", answer)
 
@@ -417,32 +420,142 @@ class TestRetrievalFailures(Base):
         self.assertEqual(row["dropped_over_budget"], ["m_0005"])
 
 
+class TestGoalsOnlyMigration(Base):
+    @staticmethod
+    def files(path):
+        return {str(p.relative_to(path)): p.read_bytes() for p in path.rglob("*") if p.is_file()}
+
+    def legacy(self):
+        self.build()
+        meta = json.loads((self.out / "meta.json").read_text())
+        meta["condition"] = "baseline"
+        (self.out / "meta.json").write_text(json.dumps(meta, indent=1))
+        return self.out
+
+    def test_cli_migration_is_idempotent(self):
+        path = self.legacy()
+        self.assertEqual(bmem.main(["--dir", str(path), "migrate"]), 0)
+        self.assertEqual(json.loads((path / "meta.json").read_text())["condition"], "goals_only")
+        before = self.files(path)
+        self.assertEqual(bmem.main(["--dir", str(path), "migrate"]), 0)
+        self.assertEqual(self.files(path), before)
+
+    def test_migration_refuses_frozen_and_eval_without_writes(self):
+        source = self.legacy()
+        frozen, evaluation = self.tmp / "frozen", self.tmp / "evaluation"
+        shutil.copytree(source, frozen)
+        shutil.copytree(source, evaluation)
+
+        (frozen / "FROZEN").write_text("frozen\n")
+        before = self.files(frozen)
+        self.assertNotEqual(bmem.main(["--dir", str(frozen), "migrate"]), 0)
+        self.assertEqual(self.files(frozen), before)
+
+        before = self.files(evaluation)
+        os.environ["MEMORY_MODE"] = "eval"
+        try:
+            self.assertNotEqual(bmem.main(["--dir", str(evaluation), "migrate"]), 0)
+        finally:
+            os.environ.pop("MEMORY_MODE", None)
+        self.assertEqual(self.files(evaluation), before)
+
+
 class TestMetrics(Base):
+    def test_goal_recall_for_all_memory_conditions(self):
+        self.build()
+        snapshots = {
+            "goals_only": self.snap(name="goals-only-snap"),
+            "goals_rationale": beval.snapshot(GOALS_RATIONALE_EXAMPLE, "goals_rationale",
+                                               self.tmp / "goals-rationale-snap"),
+            "no_clustering": beval.snapshot(GOALS_RATIONALE_EXAMPLE, "no_clustering",
+                                             self.tmp / "no-clustering-snap"),
+        }
+        for condition, snapshot in snapshots.items():
+            beval.ask(snapshot, "Shared question", 2000, {"model": "m", "version": "v"},
+                      self.tmp / "logs", FakeClaude(ids=["m_0001"]))
+        gold = {"Shared question": {
+            "goals_only": {"clusters": ["c_research_career"], "memory_ids": ["m_0001"],
+                           "goal_ids": ["m_0001"]},
+            "goals_rationale": {"clusters": ["c_research_career"], "memory_ids": ["m_0001"],
+                                "goal_ids": ["m_0001"]},
+            "no_clustering": {"clusters": [], "memory_ids": ["m_0001"], "goal_ids": ["m_0001"]},
+        }}
+        logs = [self.tmp / "logs" / f"{condition}.jsonl" for condition in snapshots]
+        report = metrics.report(gold, logs)
+        self.assertEqual({condition: report[condition]["goal_recall"] for condition in snapshots},
+                         {condition: 1.0 for condition in snapshots})
+
     def test_scores_from_logs_and_gold(self):
         import metrics
         self.build()
         fake = FakeClaude(ids=["m_0001", "m_0007"])
         beval.ask(self.snap(), "Should I do a PhD?", 2000, {"model": "m", "version": "v"}, self.tmp / "logs", fake)
-        gold = {"Should I do a PhD?": {"baseline": {"clusters": ["c_research_career"],
-                                                     "memory_ids": ["m_0001", "m_0002"]}}}
-        r = metrics.report(gold, [self.tmp / "logs" / "baseline.jsonl"])["baseline"]
-        self.assertEqual((r["n"], r["cluster_recall"], r["memory_recall"], r["precision"]), (1, 1.0, 0.5, 0.5))
-        self.assertEqual(metrics.report({}, [self.tmp / "logs" / "baseline.jsonl"]), {})
+        gold = {"Should I do a PhD?": {"goals_only": {"clusters": ["c_research_career"],
+                    "memory_ids": ["m_0001", "m_0002"], "goal_ids": ["m_0001", "m_0002"]}}}
+        log = self.tmp / "logs" / "goals_only.jsonl"
+        r = metrics.report(gold, [log])["goals_only"]
+        self.assertEqual((r["n"], r["cluster_recall"], r["memory_recall"], r["precision"], r["goal_recall"]),
+                         (1, 1.0, 0.5, 0.5, 0.5))
+        self.assertEqual(metrics.report({}, [log]), {})
+
+    def test_rationale_recall_and_legacy_gold_keys(self):
+        snap = beval.snapshot(GOALS_RATIONALE_EXAMPLE, "goals_rationale", self.tmp / "goal-snap")
+        beval.ask(snap, "Should I do a PhD?", 2000, {"model": "m", "version": "v"},
+                  self.tmp / "logs", FakeClaude(ids=["m_0001", "m_0002"]))
+        log = self.tmp / "logs" / "goals_rationale.jsonl"
+        current = {"Should I do a PhD?": {"goals_rationale": {"clusters": ["c_research_career"],
+                   "memory_ids": ["m_0001", "m_0002"], "goal_ids": ["m_0001"], "rationale_ids": ["m_0002"]}}}
+        legacy = {"Should I do a PhD?": {"motivation": {"clusters": ["c_research_career"],
+                  "memory_ids": ["m_0001", "m_0002"], "goal_ids": ["m_0001"], "motivation_ids": ["m_0002"]}}}
+        for gold in (current, legacy):
+            r = metrics.report(gold, [log])["goals_rationale"]
+            self.assertEqual((r["goal_recall"], r["rationale_recall"], r["motivation_recall"]), (1.0, 1.0, 1.0))
 
     def test_shipped_gold_ids_exist_in_both_example_stores(self):
         gold = json.loads((ROOT / "examples" / "gold" / "synthetic.json").read_text())
         for conds in gold.values():
             for cond, g in conds.items():
-                d = ROOT / "examples" / ("baseline-synthetic" if cond == "baseline" else "synthetic") / "memory"
+                d = ROOT / "examples" / ("baseline-synthetic" if cond == "goals_only" else "synthetic") / "memory"
                 mem = json.loads((d / "memories.json").read_text())
                 self.assertLessEqual(set(g["memory_ids"]), set(mem))
 
 
 class TestMatchedConditions(Base):
+    def test_deprecated_condition_aliases_write_canonical_snapshots(self):
+        self.build()
+        goals_only = beval.snapshot(self.out, "baseline", self.tmp / "old-goals-only")
+        goals_rationale = beval.snapshot(GOALS_RATIONALE_EXAMPLE, "motivation", self.tmp / "old-rationale")
+        self.assertEqual(json.loads((goals_only / "index.json").read_text())["condition"], "goals_only")
+        self.assertEqual(json.loads((goals_rationale / "index.json").read_text())["condition"], "goals_rationale")
+        legacy = self.tmp / "legacy-store"
+        shutil.copytree(ROOT / "tests" / "fixtures" / "legacy-motivation-store", legacy)
+        legacy_snap = beval.snapshot(legacy, "motivation", self.tmp / "legacy-snap")
+        self.assertEqual(json.loads((legacy_snap / "memories.json").read_text())["m_0002"]["type"], "rationale")
+        for snapshot, condition in ((goals_only, "goals_only"),
+                                    (goals_rationale, "goals_rationale")):
+            _, row = beval.ask(snapshot, "q", 800, {"model": "m", "version": "v"},
+                               self.tmp / "alias-log", FakeClaude())
+            self.assertEqual(row["condition"], condition)
+            self.assertTrue((self.tmp / "alias-log" / f"{condition}.jsonl").exists())
+
+    def test_check_settings_normalizes_aliases_and_detects_budget_changes(self):
+        def log(name, condition, fingerprint="same", budget=800):
+            path = self.tmp / f"{name}.jsonl"
+            path.write_text(json.dumps({"condition": condition, "budget_tokens": budget,
+                                        "settings": {"fingerprint": fingerprint}}) + "\n")
+            return path
+
+        for old, current in (("baseline", "goals_only"), ("motivation", "goals_rationale")):
+            paths = [log(old, old), log(current, current)]
+            self.assertEqual(beval.check_settings(paths),
+                             {"identical": True, "fingerprints": {"same": [current]}})
+            changed_budget = log(current + "-budget", current, budget=801)
+            self.assertFalse(beval.check_settings([paths[0], changed_budget])["identical"])
+
     def test_same_instruction_prompts_and_settings_for_both_conditions(self):
         self.build()
         bsnap = self.snap()
-        msnap = beval.snapshot(MOTIVATION_EXAMPLE, "motivation", self.tmp / "msnap")
+        msnap = beval.snapshot(GOALS_RATIONALE_EXAMPLE, "goals_rationale", self.tmp / "msnap")
         st = {"model": "m", "version": "v"}
         fb, fm = FakeClaude(), FakeClaude()
         _, rb = beval.ask(bsnap, "Should I do a PhD?", 2000, st, self.tmp / "logs", fb)
@@ -450,18 +563,18 @@ class TestMatchedConditions(Base):
         self.assertEqual(rb["settings"], rm["settings"])
         for pb, pm in zip(fb.prompts, fm.prompts):
             self.assertTrue(pb.startswith(beval.SHARED_INSTRUCTION) and pm.startswith(beval.SHARED_INSTRUCTION))
-        self.assertTrue(beval.check_settings([self.tmp / "logs" / "baseline.jsonl",
-                                              self.tmp / "logs" / "motivation.jsonl"])["identical"])
+        self.assertTrue(beval.check_settings([self.tmp / "logs" / "goals_only.jsonl",
+                                              self.tmp / "logs" / "goals_rationale.jsonl"])["identical"])
         _, other = beval.ask(msnap, "q", 2000, {"model": "other", "version": "v"}, self.tmp / "logs2", FakeClaude())
-        self.assertFalse(beval.check_settings([self.tmp / "logs" / "baseline.jsonl",
-                                               self.tmp / "logs2" / "motivation.jsonl"])["identical"])
+        self.assertFalse(beval.check_settings([self.tmp / "logs" / "goals_only.jsonl",
+                                               self.tmp / "logs2" / "goals_rationale.jsonl"])["identical"])
         with self.assertRaises(SystemExit):  # wrong condition label for the store
-            beval.snapshot(self.out, "motivation", self.tmp / "x")
+            beval.snapshot(self.out, "goals_rationale", self.tmp / "x")
 
     def test_no_memory_and_no_clustering_ablations(self):
         self.build()
-        snap = beval.snapshot(MOTIVATION_EXAMPLE, "no_clustering", self.tmp / "flat")
-        regular = beval.snapshot(MOTIVATION_EXAMPLE, "motivation", self.tmp / "clustered")
+        snap = beval.snapshot(GOALS_RATIONALE_EXAMPLE, "no_clustering", self.tmp / "flat")
+        regular = beval.snapshot(GOALS_RATIONALE_EXAMPLE, "goals_rationale", self.tmp / "clustered")
         self.assertEqual(json.loads((snap / "index.json").read_text())["clusters"], [])
         self.assertEqual((snap / "memories.json").read_text(), (regular / "memories.json").read_text())
         fake = FakeClaude()
@@ -510,7 +623,7 @@ class TestExample(Base):
         rep = s.report()
         self.assertEqual(rep["coverage"]["batches_pending"], [])
         self.assertEqual(len(rep["ambiguities"]), 1)
-        self.assertEqual(rep["records"]["by_type"].get("motivation"), None)
+        self.assertEqual(rep["records"]["by_type"].get("rationale"), None)
 
 
 if __name__ == "__main__":

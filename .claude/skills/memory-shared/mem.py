@@ -50,6 +50,17 @@ class Store:
         self.mem = _load(self.root / "memories.json", {})
         self.idx = _load(self.root / "index.json", {"clusters": []})
         self.meta = _load(self.root / "meta.json", {})
+        self._legacy_records = {mid: copy.deepcopy(r) for mid, r in self.mem.items()
+                                if r.get("type") == "motivation"}
+        self._legacy_condition = self.meta.get("condition") == "motivation"
+        if self._legacy_records or self._legacy_condition:
+            print("deprecated: legacy motivation identifiers were read as rationale/goals_rationale; run migrate", file=sys.stderr)
+            for r in self.mem.values():
+                if r.get("type") == "motivation":
+                    r["type"] = "rationale"
+                    r.setdefault("goal_ids", [])
+            if self._legacy_condition:
+                self.meta["condition"] = "goals_rationale"
         self.refs = _load(self.root / "archive" / "refs.json", None)  # None = no archive
         self._rev_log = []
         self._texts = None
@@ -65,7 +76,7 @@ class Store:
             raise MemError("already initialised")
         if cutoff:
             ts(cutoff)
-        self.meta = {"cutoff": cutoff, "budget_tokens": budget, "created": now()}
+        self.meta = {"condition": "goals_rationale", "cutoff": cutoff, "budget_tokens": budget, "created": now()}
         self.idx = {"clusters": []}
         self.add_cluster("General pool and cross-cutting constraints that apply across goals",
                          name="General", cid=GENERAL)
@@ -156,6 +167,18 @@ class Store:
                 raise MemError(f"{k} must be one of {SCHEMA[allowed]}, got {r.get(k)!r}")
         if not isinstance(r.get("scope", []), list) or not all(isinstance(s, str) for s in r.get("scope", [])):
             raise MemError("scope must be a list of strings")
+        if r["type"] == "rationale":
+            goal_ids = r.get("goal_ids", [])
+            if not isinstance(goal_ids, list) or not all(isinstance(g, str) for g in goal_ids):
+                raise MemError("goal_ids must be a list of goal memory IDs")
+            if len(goal_ids) != len(set(goal_ids)):
+                raise MemError("goal_ids must not contain duplicates")
+            for goal_id in goal_ids:
+                goal = self.mem.get(goal_id)
+                if goal is None or goal.get("type") != "goal":
+                    raise MemError(f"goal_ids references non-goal memory {goal_id!r}")
+        elif "goal_ids" in r:
+            raise MemError("goal_ids is allowed only on rationale records")
         vf, vu = r.get("valid_from"), r.get("valid_until")
         if vf and vu and ts(vf) > ts(vu):
             raise MemError("valid_from is after valid_until")
@@ -181,6 +204,11 @@ class Store:
 
     def add_memory(self, rec):
         self._guard()
+        if not isinstance(rec, dict):
+            raise MemError("record must be an object")
+        extra = set(rec) - set(SCHEMA["record_input_fields"])
+        if extra:
+            raise MemError(f"unknown record fields {sorted(extra)}; allowed: {SCHEMA['record_input_fields']}")
         rec = dict(rec)
         clusters = rec.pop("clusters", None)
         supersedes = rec.pop("supersedes", [])
@@ -188,6 +216,8 @@ class Store:
         rec.setdefault("status", "active")
         rec.setdefault("valid_from", None)
         rec.setdefault("valid_until", None)
+        if rec.get("type") == "rationale":
+            rec.setdefault("goal_ids", [])
         rec["evidence"] = self._check_evidence(rec.get("evidence"))
         self._check_record(rec)
         n = max([int(k[2:]) for k in self.mem] + [0]) + 1
@@ -244,6 +274,8 @@ class Store:
         self._snapshot(keep)
         self._snapshot(drop)
         k["evidence"] += [e for e in d["evidence"] if e not in k["evidence"]]
+        if k["type"] == d["type"] == "rationale":
+            k["goal_ids"] = list(dict.fromkeys(k.get("goal_ids", []) + d.get("goal_ids", [])))
         k["last_supported_at"] = max((e["date"] for e in k["evidence"]), key=ts)
         k["revision"]["supersedes"].append(drop)
         d["status"] = "superseded"
@@ -333,6 +365,25 @@ class Store:
         self._snapshot(mid)
         self.mem[mid] = rows[rev]["before"]
 
+    def migrate(self):
+        """Persist read-time legacy aliases; safe to run repeatedly and never allowed on snapshots."""
+        self._guard()
+        changed = 0
+        for mid, before in self._legacy_records.items():
+            self._rev_log.append({"rev": None, "id": mid, "at": now(), "evidence": [], "before": before})
+            self.mem[mid]["type"] = "rationale"
+            self.mem[mid].setdefault("goal_ids", [])
+            changed += 1
+        if self._legacy_condition:
+            self.meta["condition"] = "goals_rationale"
+            changed += 1
+        if changed:
+            bad = self.validate()
+            if bad:
+                raise MemError("migration validation failed: " + "; ".join(bad[:5]))
+            self.save()
+        return {"migrated": len(self._legacy_records), "condition_renamed": self._legacy_condition}
+
     # ---------- checks, sizes, views ----------
     def validate(self):
         probs = []
@@ -361,7 +412,7 @@ class Store:
         tok = lambda o: -(-len(json.dumps(o, ensure_ascii=False, separators=(",", ":"))) // 4)
         live = [r for r in self.mem.values() if r["status"] != "superseded"]
         compact = [{k: r.get(k) for k in ("id", "content", "type", "scope", "support", "status",
-                                         "valid_from", "valid_until")} for r in live]
+                                         "valid_from", "valid_until", "goal_ids") if k in r} for r in live]
         meta = [{k: r.get(k) for k in ("last_supported_at", "revision")} for r in live]
         ev = [r["evidence"] for r in self.mem.values()] + [r["content"] for r in self.mem.values()
                                                            if r["status"] == "superseded"]
@@ -393,6 +444,8 @@ class Store:
                 span = f" [{r.get('valid_from') or '?'} → {r.get('valid_until') or '?'}]" \
                     if r.get("valid_from") or r.get("valid_until") else ""
                 L.append(f"- `{m}` **{r['content']}** ({tag}){span}")
+                if r["type"] == "rationale" and r.get("goal_ids"):
+                    L.append(f"  - goals: {', '.join(f'`{g}`' for g in r['goal_ids'])}")
             L.append("")
         old = [r for r in by.values() if r["status"] == "superseded"]
         if old:
@@ -443,7 +496,7 @@ def main(argv=None):
     p = sub.add_parser("assign_to_cluster"); p.add_argument("memory_id"); p.add_argument("cluster_id")
     p = sub.add_parser("history"); p.add_argument("id")
     p = sub.add_parser("restore"); p.add_argument("id"); p.add_argument("rev", type=int)
-    for n in ("validate", "size", "render"):
+    for n in ("validate", "size", "render", "migrate"):
         sub.add_parser(n)
     a = ap.parse_args(argv)
     s = Store(a.dir)
@@ -474,6 +527,8 @@ def main(argv=None):
             out = s.sizes()
         elif a.cmd == "render":
             s._guard(); s.render(); out = "rendered"
+        elif a.cmd == "migrate":
+            out = s.migrate()
     except MemError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

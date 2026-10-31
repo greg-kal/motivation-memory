@@ -3,18 +3,18 @@
 ## Demonstration (no model answers needed)
 
 1. Open the hosted interface on the owner's signed-in device: https://motivation-memory-review.creamy-glade-9113.chatgpt.site . Access remains owner-private.
-2. Show the twelve fixed motivation prompts, twelve personalized patterns, and twelve fixed controls from `evals/question_bank.draft.md` in the repo.
+2. Show the twelve fixed goal-understanding questions, twelve personalized patterns, and twelve fixed controls from `evals/question_bank.draft.md` in the repo.
 3. Discuss the evaluation plan and questions below; they are kept out of the participant interface.
 4. Review any participant-approved private development list locally, without publishing it.
 5. Open the main site and choose Explore a demo to show A/B/Neutral voting. These are hand-written examples, not model results. The normal site has no question-bank or file-upload controls.
 
 ## Scope to propose
 
-Frozen answering model; two existing memory builds plus no-memory and no-clustering answer conditions; small exploratory study with <=10 people. Thirty-six questions are the proposed workload, pending burden checks. Evaluate motivation-sensitive help and limits on personalization. Updating requires chronological before/after snapshots. Three researchers develop the method; new participants are reported separately. User preferences are the primary human outcome; evidence accuracy and memory efficiency are separate diagnostics.
+Frozen answering model; two existing memory builds plus no-memory and no-clustering answer conditions; small exploratory study with <=10 people. Thirty-six questions are the proposed workload, pending burden checks. Evaluate rationale-sensitive help and limits on personalization. Updating requires chronological before/after snapshots. Three researchers develop the method; new participants are reported separately. User preferences are the primary human outcome; evidence accuracy and memory efficiency are separate diagnostics.
 
 ## Decisions to ask the TA about
 
-- Is excluding reasons a useful ablation, and should a same-information baseline be required before making an architectural claim?
+- Is excluding rationales a useful ablation, and should a same-information comparison be required before making an architectural claim?
 - Is prompt-guided memory selection sufficiently specified, or do we need an explicit retention/update policy before evaluating?
 - Which standard prompts have judgeable success criteria? Which grounded cases establish that reasons change a useful tradeoff?
 - Should we prioritize earlier Claude cutoffs or later cross-platform requests? What evidence of temporal updating is sufficient?

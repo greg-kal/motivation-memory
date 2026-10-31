@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Baseline-condition memory store and CLI (stdlib only).
+"""Goals-only condition memory store and CLI (stdlib only).
 
-Goal-aware personalization without motivation records. Types: goal, preference, constraint,
+Goal-aware personalization without rationale records. Types: goal, preference, constraint,
 experience, fact. Layout under --dir:
   memories.json      compact records; evidence refs only (no excerpts)        source of truth
   index.json         goal-centered clusters {id, name, description, memory_ids, status}
@@ -61,7 +61,7 @@ def _jsonl(p):
 
 
 def tok(o):
-    """Token estimate (~chars/4 of compact JSON), the same estimator as the motivation-aware store."""
+    """Token estimate (~chars/4 of compact JSON), the same estimator as the goal-understanding store."""
     return -(-len(json.dumps(o, ensure_ascii=False, separators=(",", ":"))) // 4)
 
 
@@ -94,6 +94,10 @@ class Store:
         self.mem = _load(self.root / "memories.json", {})
         self.idx = _load(self.root / "index.json", {"clusters": []})
         self.meta = _load(self.root / "meta.json", {})
+        self._legacy_condition = self.meta.get("condition") == "baseline"
+        if self._legacy_condition:
+            print("deprecated: condition 'baseline' was read as 'goals_only'; run migrate", file=sys.stderr)
+            self.meta["condition"] = "goals_only"
         self.refs = _load(self.arch / "refs.json", None)  # None = no archive (e.g. a snapshot)
         self._pending = {"revisions": [], "evidence": [], "ambiguities": []}
         self._texts = self._conv_batch = None
@@ -117,7 +121,7 @@ class Store:
         elif pc is None or ts(pc) > ts(cutoff):
             raise MemError(f"archive was parsed with cutoff {pc}; re-parse with --cutoff {cutoff} "
                            "so later messages are never stored")
-        self.meta = {"condition": "baseline", "cutoff": cutoff, "budget_tokens": budget,
+        self.meta = {"condition": "goals_only", "cutoff": cutoff, "budget_tokens": budget,
                      "build_model": build_model, "created": now(), "batches_total": rep.get("batches", 0),
                      "batches_done": [], "boundary_acks": {}}
         self.idx = {"clusters": []}
@@ -229,7 +233,7 @@ class Store:
         if not isinstance(r["content"], str) or not r["content"].strip():
             raise MemError("content must be a non-empty string")
         if r.get("type") in SCHEMA["excluded_types"]:
-            raise MemError(f"type {r['type']!r} is excluded in the baseline condition")
+            raise MemError(f"type {r['type']!r} is excluded in the goals-only condition")
         for k, allowed in (("type", "types"), ("support", "support"), ("status", "status")):
             if r.get(k) not in SCHEMA[allowed]:
                 raise MemError(f"{k} must be one of {SCHEMA[allowed]}, got {r.get(k)!r}")
@@ -488,7 +492,15 @@ class Store:
         self._snapshot(mid)
         self.mem[mid] = rows[rev]["before"]
 
-    # ---------- baseline boundary ----------
+    def migrate(self):
+        """Persist the legacy baseline condition alias; safe to run repeatedly."""
+        self._guard()
+        if self._legacy_condition:
+            self.meta["condition"] = "goals_only"
+            self.save()
+        return {"condition_renamed": self._legacy_condition}
+
+    # ---------- goals-only boundary ----------
     def _target_text(self, target):
         oid, _, field = target.partition(":")
         if oid in self.mem and field in ("content", "scope"):
@@ -512,13 +524,13 @@ class Store:
         return out
 
     def ack(self, target, note):
-        """A person confirms flagged text is not a motivation explanation. Invalidated if the text changes."""
+        """A person confirms flagged text is not a goal-rationale explanation. Invalidated if the text changes."""
         self._guard()
         text = self._target_text(target)
         if not PURPOSE.search(text or ""):
             raise MemError(f"{target} is not flagged")
         if not note or not note.strip():
-            raise MemError("ack needs a note saying why the text is not a motivation explanation")
+            raise MemError("ack needs a note saying why the text is not a goal-rationale explanation")
         self.meta.setdefault("boundary_acks", {})[target] = {"sha": sha(text), "note": note, "at": now()}
 
     # ---------- checks, sizes, views ----------
@@ -587,7 +599,7 @@ class Store:
                         "the Markdown view is a rendering, not the stored memory"}
 
     def render(self):
-        L = ["# Baseline memory (generated from JSON; do not edit)", "",
+        L = ["# Goals-only memory (generated from JSON; do not edit)", "",
              f"cutoff: {self.meta.get('cutoff')} · budget: {self.meta.get('budget_tokens')} tokens", ""]
         for c in self._active():
             L += [f"## {c['name']} (`{c['id']}`)", c["description"], ""]
@@ -620,7 +632,7 @@ class Store:
         ev_rows = _jsonl(self.arch / "evidence.jsonl")
         count = lambda k: {v: sum(r[k] == v for r in self.mem.values()) for v in {r[k] for r in self.mem.values()}}
         out = {
-            "condition": "baseline", "generated": now(), "cutoff": self.meta.get("cutoff"),
+            "condition": "goals_only", "generated": now(), "cutoff": self.meta.get("cutoff"),
             "build_model": self.meta.get("build_model"),
             "input": {k: rep.get(k) for k in ("sources", "conversations", "messages", "batches",
                                                "dropped_after_cutoff", "dropped_unknown_time", "empty_conversations")},
@@ -639,7 +651,7 @@ class Store:
             "validation": self.validate() or "ok"}
         _dump(self.root / "build_report.json", out)
         i, cov, sz = out["input"], out["coverage"], out["sizes"]
-        L = ["# Baseline build report", "",
+        L = ["# Goals-only build report", "",
              f"- Cutoff: {out['cutoff']} · build model: {out['build_model']}",
              f"- Input: {i['conversations']} conversations, {i['messages']} messages, {i['batches']} batches; "
              f"dropped after cutoff: {i['dropped_after_cutoff']}, unknown time: {i['dropped_unknown_time']}",
@@ -710,7 +722,7 @@ def _log(path, root, row):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dir", required=True, help="baseline memory directory")
+    ap.add_argument("--dir", required=True, help="goals-only memory directory")
     ap.add_argument("--log", help="JSONL log for retrieval/update operations (outside --dir)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("init"); p.add_argument("--cutoff"); p.add_argument("--budget", type=int)
@@ -726,7 +738,7 @@ def main(argv=None):
     p = sub.add_parser("history"); p.add_argument("id")
     p = sub.add_parser("restore"); p.add_argument("id"); p.add_argument("rev", type=int)
     p = sub.add_parser("ack"); p.add_argument("target"); p.add_argument("--note", required=True)
-    for n in ("index", "lint", "validate", "size", "render", "report"):
+    for n in ("index", "lint", "validate", "size", "render", "report", "migrate"):
         sub.add_parser(n)
     a = ap.parse_args(argv)
     s = Store(a.dir)
@@ -779,6 +791,8 @@ def main(argv=None):
             s._guard(); s.render(); out = "rendered"
         elif a.cmd == "report":
             out = s.report()
+        elif a.cmd == "migrate":
+            out = s.migrate()
         if a.log and log:
             _log(a.log, a.dir, {"mode": "eval" if s.readonly else "live", "cmd": a.cmd, **log})
     except MemError as e:

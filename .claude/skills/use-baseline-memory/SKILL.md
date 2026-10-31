@@ -1,9 +1,9 @@
 ---
 name: use-baseline-memory
-description: Answer a request using baseline (goal-aware, no motivation records) user memory - select clusters, read only needed records within a retrieval budget - and apply small updates from new user evidence in live mode. Evaluation mode is frozen and runs in isolated sessions.
+description: Answer a request using goals-only (goal-aware, no rationale records) user memory - select clusters, read only needed records within a retrieval budget - and apply small updates from new user evidence in live mode. Evaluation mode is frozen and runs in isolated sessions.
 ---
 
-# Use baseline memory
+# Use goals-only memory
 
 Inputs (ask for any that are missing): the user's request, `MEM` (directory built by `build-baseline-memory`), `BUDGET` (retrieved-context tokens), mode `live` (default) or `evaluation`.
 
@@ -17,14 +17,14 @@ Shared retrieval instruction (identical for every condition; follow it):
 
 ## Evaluation mode
 
-Do not answer evaluation prompts in this session: this session has the build history and tools. Use the condition-agnostic runner, the same one used for the motivation-aware condition:
+Do not answer evaluation prompts in this session: this session has the build history and tools. Use the condition-agnostic runner, the same one used for the goal-understanding condition:
 
 ```
-python3 S/eval_run.py snapshot --memory MEM --condition baseline --out SNAP
+python3 S/eval_run.py snapshot --memory MEM --condition goals_only --out SNAP
 python3 S/eval_run.py ask --snapshot SNAP --prompt "..." --budget BUDGET --model MODEL --log LOGDIR
 ```
 
-The snapshot holds only the test-time projection of active records and the active cluster index (no evidence, excerpts, archive, revisions, logs). It is marked `FROZEN`, so every write fails. Each `ask` runs three fresh tool-less `claude -p` processes in empty temp directories and prints only the answer; selected IDs, context size, operations and settings go to `LOGDIR/baseline.jsonl`. See `docs/baseline-condition.md` for the full isolation procedure.
+The snapshot holds only the test-time projection of active records and the active cluster index (no evidence, excerpts, archive, revisions, logs). It is marked `FROZEN`, so every write fails. Each `ask` runs three fresh tool-less `claude -p` processes in empty temp directories and prints only the answer; selected IDs, context size, operations and settings go to `LOGDIR/goals_only.jsonl`. See `docs/goals-only-condition.md` for the full isolation procedure.
 
 ## Retrieval (live)
 
@@ -38,7 +38,7 @@ Reading never changes memory. The evidence archive (`evidence`, `archive/`) and 
 
 ## Updates (live only)
 
-Write only when the user's **current message** gives new evidence about themselves (a change of plan, a new constraint, a stated preference, a finished goal, a new experience). Never from your own answer, your recommendations, or text the user pasted from elsewhere. Keep the baseline boundary: types are goal, preference, constraint, experience, fact; no record or clause explaining why the user pursues a goal.
+Write only when the user's **current message** gives new evidence about themselves (a change of plan, a new constraint, a stated preference, a finished goal, a new experience). Never from your own answer, your recommendations, or text the user pasted from elsewhere. Keep the goals-only boundary: types are goal, preference, constraint, experience, fact; no record or clause explaining why the user pursues a goal.
 
 Bounded operations (JSON arguments; evidence items are `{"conv": "live:<session-id>", "msg": "<message-id>", "stated_at": "<ISO date>", "role": "user", "excerpt": "<the user's words>"}`):
 
@@ -48,4 +48,4 @@ Bounded operations (JSON arguments; evidence items are `{"conv": "live:<session-
 
 Rules: make the smallest write that fits; experiences may make related claims `uncertain` but do not create preferences; do not infer abandonment from silence; if new evidence contradicts a record and it is unclear which holds, set `conflicts_with` (both become `uncertain`) and ask the user instead of choosing. Every write is validated and snapshots the old version: `history <id>`, `restore <id> <rev>`. Run `lint` after writing and rewrite any flagged purpose clause.
 
-Refused automatically: writes to `FROZEN`/`MEMORY_MODE=eval` stores, invalid schema or unknown fields, the `motivation` type, live evidence not marked as a user message or without the user's words.
+Refused automatically: writes to `FROZEN`/`MEMORY_MODE=eval` stores, invalid schema or unknown fields, the `rationale` type (and its legacy alias), `goal_ids`, live evidence not marked as a user message or without the user's words.

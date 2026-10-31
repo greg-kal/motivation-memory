@@ -1,13 +1,15 @@
 {
-  "types": ["goal", "motivation", "preference", "constraint", "event", "fact"],
+  "types": ["goal", "rationale", "preference", "constraint", "event", "fact"],
   "support": ["explicit", "inferred"],
   "status": ["active", "uncertain", "superseded", "completed"],
   "cluster_status": ["active", "merged", "retired"],
   "memory_required": ["content", "type", "support", "evidence"],
+  "record_input_fields": ["content", "type", "scope", "evidence", "support", "status", "valid_from", "valid_until", "goal_ids", "clusters", "supersedes"],
   "memory_fields": {
     "id": "stable ID, assigned by the store (m_0001...)",
     "content": "concise claim about the user",
     "type": "one of types",
+    "goal_ids": "rationale records only: goal memory IDs this reason is about; may be empty when the goal is unknown",
     "scope": "list of short strings: contexts where the claim applies",
     "evidence": "list of {conv, msg, date, role, excerpt?}; at least one must be a user message",
     "support": "explicit (user said it) | inferred (you concluded it)",
@@ -17,5 +19,5 @@
     "last_supported_at": "latest evidence timestamp; computed by the store",
     "revision": "{supersedes: [ids], superseded_by: id|null, conflicts_with: [ids], evidence: [conv/msg refs that triggered changes]}"
   },
-  "mutable_by_update": ["content", "scope", "status", "valid_from", "valid_until", "conflicts_with"]
+  "mutable_by_update": ["content", "scope", "status", "valid_from", "valid_until", "goal_ids", "conflicts_with"]
 }

@@ -28,10 +28,13 @@
     }
   },
   "m_0002": {
-    "type": "motivation",
+    "type": "rationale",
     "support": "explicit",
     "scope": [
       "career"
+    ],
+    "goal_ids": [
+      "m_0001"
     ],
     "content": "Wants to find out whether independent research is enjoyable before committing to a PhD.",
     "evidence": [

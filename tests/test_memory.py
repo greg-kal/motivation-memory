@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHARED = ROOT / ".claude" / "skills" / "memory-shared"
 sys.path.insert(0, str(SHARED))
 import eval_run, parse_export  # noqa: E402
-from mem import MemError, Store  # noqa: E402
+from mem import MemError, Store, main as memory_main  # noqa: E402
 
 EXPORT = ROOT / "examples" / "synthetic" / "conversations.json"
 OPS = ROOT / "examples" / "synthetic" / "ops.json"
@@ -139,6 +139,22 @@ class TestEvidence(Base):
         self.assertEqual(s.mem[mid]["last_supported_at"], "2025-01-10")
         self.assertEqual(s.mem[mid]["valid_from"], "2026-01-01")
 
+    def test_rationale_goal_ids_must_reference_goals(self):
+        s = self.build(apply=False)
+        goal = s.add_memory({"content": "Is considering a PhD.", "type": "goal", "support": "explicit",
+                             "evidence": [ev("conv-A", "a1", "2025-01-10")]})
+        rationale = s.add_memory({"content": "Wants to test whether research is enjoyable.",
+                                  "type": "rationale", "goal_ids": [goal], "support": "explicit",
+                                  "evidence": [ev("conv-A", "a1", "2025-01-10")]})
+        self.assertEqual(s.mem[rationale]["goal_ids"], [goal])
+        for bad in (["m_9999"], [rationale], [goal, goal]):
+            with self.assertRaises(MemError):
+                s.add_memory({"content": "x", "type": "rationale", "goal_ids": bad, "support": "explicit",
+                              "evidence": [ev("conv-A", "a1", "2025-01-10")]})
+        with self.assertRaises(MemError):
+            s.add_memory({"content": "x", "type": "fact", "goal_ids": [goal], "support": "explicit",
+                          "evidence": [ev("conv-A", "a1", "2025-01-10")]})
+
 
 class TestClusters(Base):
     def test_overlap_stores_memory_once(self):
@@ -243,6 +259,47 @@ class TestEvalMode(Base):
         self.addCleanup(os.environ.pop, "MEMORY_MODE", None)
         with self.assertRaises(MemError):
             Store(self.out).assign_to_cluster("m_0001", "general")
+
+
+class TestLegacyMigration(Base):
+    def legacy(self, name="legacy"):
+        path = self.tmp / name
+        shutil.copytree(ROOT / "tests" / "fixtures" / "legacy-motivation-store", path)
+        return path
+
+    @staticmethod
+    def files(path):
+        return {str(p.relative_to(path)): p.read_bytes() for p in path.rglob("*") if p.is_file()}
+
+    def test_read_alias_and_cli_migration_are_idempotent(self):
+        path = self.legacy()
+        s = Store(path)
+        self.assertEqual((s.mem["m_0002"]["type"], s.mem["m_0002"]["goal_ids"], s.meta["condition"]),
+                         ("rationale", [], "goals_rationale"))
+        self.assertEqual(memory_main(["--dir", str(path), "migrate"]), 0)
+        stored = json.loads((path / "memories.json").read_text())
+        self.assertEqual(stored["m_0002"]["type"], "rationale")
+        revisions = [json.loads(line) for line in (path / "revisions.jsonl").read_text().splitlines()]
+        self.assertEqual(revisions[-1]["before"]["type"], "motivation")
+        before = self.files(path)
+        self.assertEqual(memory_main(["--dir", str(path), "migrate"]), 0)
+        self.assertEqual(self.files(path), before)
+
+    def test_migration_refuses_frozen_and_eval_without_writes(self):
+        frozen = self.legacy("frozen")
+        (frozen / "FROZEN").write_text("frozen\n")
+        before = self.files(frozen)
+        self.assertNotEqual(memory_main(["--dir", str(frozen), "migrate"]), 0)
+        self.assertEqual(self.files(frozen), before)
+
+        evaluation = self.legacy("evaluation")
+        before = self.files(evaluation)
+        os.environ["MEMORY_MODE"] = "eval"
+        try:
+            self.assertNotEqual(memory_main(["--dir", str(evaluation), "migrate"]), 0)
+        finally:
+            os.environ.pop("MEMORY_MODE", None)
+        self.assertEqual(self.files(evaluation), before)
 
 
 class TestLive(Base):

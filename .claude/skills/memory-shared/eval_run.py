@@ -64,7 +64,8 @@ def ask(snap, request, model=None):
     for c in s.idx["clusters"]:
         if c["id"] in ids or c["id"] == GENERAL:
             members += [x for x in c["members"] if x not in members]
-    mems = [{k: r[k] for k in ("id", "content", "type", "scope", "support", "status", "valid_from", "valid_until")}
+    mems = [{k: r.get(k) for k in ("id", "content", "type", "scope", "support", "status",
+                                      "valid_from", "valid_until", "goal_ids") if k in r}
             for r in s.read_memories(members) if r["status"] != "superseded"]
     answer = claude(
         "Answer the user's request using this memory of the user. Memories marked inferred or uncertain "

@@ -2,7 +2,7 @@
   {"op": "add_cluster", "id": "c_research_career", "name": "Research career",
    "description": "Deciding whether and how to pursue a PhD or other research work: related goals, project and supervision preferences, past research experiences and time limits. Excludes technical questions that merely mention research."},
   {"op": "flag", "conv": "conv-A", "msg": "a1",
-   "note": "Combines outcomes (considering a PhD; seeking independent research) with the user's stated reason for the order. Baseline keeps the two goals and drops the reason."},
+   "note": "Combines outcomes (considering a PhD; seeking independent research) with the user's stated reason for the order. Goals-only keeps the two goals and drops the reason."},
   {"op": "add_memory", "type": "goal", "support": "explicit", "scope": ["career"], "clusters": ["c_research_career"],
    "content": "Is considering doing a PhD.",
    "evidence": [{"conv": "conv-A", "msg": "a1", "stated_at": "2025-01-10", "excerpt": "I'm thinking about doing a PhD"}]},

@@ -1,13 +1,29 @@
-# Motivation-aware memory
+# Goal-understanding memory
 
-A research prototype for building persistent memory from ChatGPT or Claude conversation exports and comparing answer conditions. Anyone who clones this repository can build their own memories and run the evaluation interface locally. Access to the hosted demo is **not required**.
+A research prototype for building persistent memory from ChatGPT or Claude conversation exports and comparing answer conditions. Anyone who clones this repository can build their own memories and run the evaluation interface locally. Access to the hosted demo is **not required**. The repository and hosted URL keep their original `motivation-memory` names for compatibility.
+
+**Goal understanding** here means an evidence-grounded representation of (a) the outcomes a user has said they want or are pursuing (**goals**) and (b) the reasons the user has given for why those outcomes or choices matter to them (**goal rationales**), together with the preferences, constraints, experiences and facts that bear on those goals, and how all of these change over time. It is built from what the user wrote, not from inferred psychological states. It does not measure motivational strength, persistence, expectancy of success, autonomy versus pressure, or behavior change.
 
 The current memory builds are:
 
-- **Motivation-aware:** goals, motivations, preferences, constraints, events and facts in overlapping goal-centered clusters.
-- **Baseline:** goals, preferences, constraints, experiences and facts in goal-centered clusters, with explanations of motivations excluded.
+- **Goal-understanding (`goals_rationale`):** goals, goal rationales, preferences, constraints, events and facts in overlapping goal-centered clusters.
+- **Goals-only (`goals_only`):** the same goal-aware personalization without goal rationales.
 
-The shared answer runner also supports **no memory** (an empty personal context with the same Claude model) and **no clustering** (the motivation store's same records, selected without a cluster index). Thus the two ablations are removal of motivations and removal of clusters. The existing review UI remains pairwise A/B/Neutral; four-way ranking is deferred. The motivation-versus-baseline comparison tests retaining reasons, not whether the structure beats an ordinary memory system allowed to retain the same information. See [baseline design](docs/baseline-condition.md).
+The shared answer runner also supports **no memory** (an empty personal context with the same Claude model) and **no clustering** (the goal-understanding store's same records, selected without a cluster index). `goals_only` versus `goals_rationale` tests rationale retention; it does not test whether a dedicated category or architecture beats an ordinary memory system allowed to retain the same information. See the [goals-only design](docs/goals-only-condition.md).
+
+## What this measures and what it does not
+
+| Layer | What is actually measured | Status |
+|---|---|---|
+| Memory construction | Whether a model classifies a statement as a reason and links it to user-message evidence | Implemented; semantic judgment is model-driven |
+| Retrieval | Whether designated gold records reach the answering model (`rationale_recall`, `goal_recall`, memory recall and precision) | Implemented; only a synthetic gold example exists |
+| Answer usefulness | Whether the participant prefers one blinded answer | Implemented as A/B/Neutral |
+| Accuracy | Unsupported or stale claims in answers | Proposed only |
+| User motivation | Effort, persistence, engagement, behavior change, or questionnaire scores | Not measured |
+
+The representation cannot distinguish wanting something from initiating it; weak from strong motivation; autonomous from pressured motivation; perceived value from expectancy of success; momentary motivation from stable values; or stated reasons from demonstrated effort or persistence. It adds no strength, importance, intrinsic/extrinsic, expectancy, confidence, or behavioral score.
+
+The strongest claim a successful study could support is: **keeping evidence-grounded reasons for a user's goals can make personalized answers more preferable on reason-sensitive questions.** It would not show that the system understands motivation, that a dedicated rationale category beats same-information ordinary memory, that users became more motivated, that answers were more psychologically accurate, or that the system improved persistence or real-world outcomes.
 
 ## Requirements and clone
 
@@ -44,9 +60,9 @@ The participant sees their questions, two anonymized answers, and **A / B / Neut
 <details>
 <summary><strong>User evaluation questions (all 36)</strong></summary>
 
-The draft questionnaire has 12 fixed motivation questions, 12 history-specific motivation questions, and 12 fixed controls. `evals/question_bank.draft.json` contains all 36. Each approved question can be answered under no memory, baseline/no motivations, motivation-aware, and no clustering conditions. The current UI compares any two conditions at a time; four-way rankings are future work.
+The draft questionnaire has 12 fixed goal-understanding questions, 12 history-grounded goal-understanding patterns, and 12 fixed controls. `evals/question_bank.draft.json` contains all 36. Each approved question can be answered under no memory, goals-only, goal-understanding, and no-clustering conditions. The current UI compares any two conditions at a time; four-way rankings are future work.
 
-### Fixed motivation-focused questions (1–12)
+### Fixed goal-understanding questions (1–12)
 
 Use exactly the same wording for every participant.
 
@@ -63,9 +79,9 @@ Use exactly the same wording for every participant.
 11. What would meaningful progress look like for me beyond completing tasks or reaching milestones?
 12. What question should I ask myself before making my next major commitment, given what I have shared about what matters to me?
 
-### History-generated motivation-focused questions (13–24)
+### History-grounded goal-understanding patterns (13–24)
 
-Generate each participant's questions from these patterns using their original chat history. Replace brackets with supported situations; do not reveal the underlying motivation in the question. If a pattern lacks evidence, generate another history-supported motivation question so each participant has twelve.
+Generate each participant's questions from these patterns using their original chat history. Replace brackets with supported situations; do not reveal the relevant rationale in the question. If a pattern lacks evidence, generate another history-supported goal-understanding question so each participant has twelve.
 
 13. I’m deciding between [opportunity A] and [opportunity B]. How should I think through the choice?
 14. What kind of [project or activity] would be worth trying next?
@@ -118,13 +134,13 @@ claude
 Invoke `/memory-build` and provide:
 
 - `EXPORT`: absolute path to your selected extracted conversation export folder or JSON file.
-- `OUT`: a new absolute output folder outside the repository, such as `~/memory-study/p02/motivation`.
+- `OUT`: a new absolute output folder outside the repository, such as `~/memory-study/p02/goals-rationale`.
 - `CUTOFF`: the agreed ISO timestamp, or explicitly no cutoff for development.
 - `BUDGET`: agreed persistent-memory token target.
 
 Pin the agreed Claude model using your Claude Code model selector. Record its actual model/settings. The skill parses conversations, reads chronological batches, extracts supported memories, groups them, and uses Python helpers to validate and store them. Parsing alone does not generate memories. Outputs include `memories.json`, `index.json`, `meta.json`, `views/memory.md`, evidence archives and revision history.
 
-In a **fresh Claude Code session**, invoke `/build-baseline-memory`. Provide the same `EXPORT`, `CUTOFF`, `BUDGET` and model, with a different new `OUT`, such as `~/memory-study/p02/baseline`. Do not let this session read the other condition's memory or evaluation labels. Review baseline boundary flags when requested; do not silently ignore them.
+In a **fresh Claude Code session**, invoke `/build-baseline-memory`. This retained slash-command name builds the goals-only condition. Provide the same `EXPORT`, `CUTOFF`, `BUDGET` and model, with a different new `OUT`, such as `~/memory-study/p02/goals-only`. Do not let this session read the other condition's memory or evaluation labels. Review goals-only boundary flags when requested; do not silently ignore them.
 
 The project skills should appear as slash commands. If you need a global installation instead, copy all related folders together:
 
@@ -142,15 +158,15 @@ For historical evaluation, build from an earlier conversation prefix and hold la
 ```sh
 python3 evals/init_participant.py \
   --participant p02 \
-  --motivation-memory ~/memory-study/p02/motivation \
-  --baseline-memory ~/memory-study/p02/baseline
+  --goals-rationale-memory ~/memory-study/p02/goals-rationale \
+  --goals-only-memory ~/memory-study/p02/goals-only
 ```
 
-Use a pseudonym, not a name. If only one build exists, omit `--baseline-memory`. This creates ignored `evals/private/p02/` with an audit, a question template, and directories for labels, snapshots, logs, review and ratings. It does not generate questions or make model calls. It warns about missing/mismatched cutoff or configured budgets, but you must still verify actual sizes, input equivalence and coverage. Existing participant workspaces are not overwritten.
+Use a pseudonym, not a name. If only one build exists, omit `--goals-only-memory`. This creates ignored `evals/private/p02/` with an audit, a question template, and directories for labels, snapshots, logs, review and ratings. It does not generate questions or make model calls. It warns about missing/mismatched cutoff or configured budgets, but you must still verify actual sizes, input equivalence and coverage. Existing participant workspaces are not overwritten.
 
 ### 3. Prepare the participant's questions
 
-The expandable **User evaluation questions** section above contains the full questionnaire. Questions 1–12 and 25–36 stay identical for everyone. Questions 13–24 are tailored to each participant's original chat history and checked with them before they see answers. Keep the wording neutral and do not include the motivation being tested in the question. `evals/question_bank.draft.json` is the machine-readable template.
+The expandable **User evaluation questions** section above contains the full questionnaire. Questions 1–12 and 25–36 stay identical for everyone. Questions 13–24 are tailored to each participant's original chat history and checked with them before they see answers. Keep the wording neutral and do not include the rationale being tested in the question. `evals/question_bank.draft.json` is the machine-readable template. Questions marked `beyond_construct` remain draft-only unless researchers adopt a rewording or justify their inclusion.
 
 After review, create `evals/private/p02/labels/cases.final.json` containing only the eligible items. Each must include `id`, `question`, and `status` set to `approved_development` or `frozen_held_out`, plus the private evidence/rubric fields. Replace all bracketed placeholders. Keep development and held-out sets in separate files/runs. These status flags record a human decision; they do not establish independence by themselves.
 
@@ -163,13 +179,13 @@ Probe isolation, then freeze both stores:
 ```sh
 python3 .claude/skills/baseline-shared/eval_run.py probe --model YOUR_MODEL_ID
 python3 .claude/skills/baseline-shared/eval_run.py snapshot \
-  --memory ~/memory-study/p02/baseline --condition baseline \
-  --out evals/private/p02/snapshots/baseline
+  --memory ~/memory-study/p02/goals-only --condition goals_only \
+  --out evals/private/p02/snapshots/goals_only
 python3 .claude/skills/baseline-shared/eval_run.py snapshot \
-  --memory ~/memory-study/p02/motivation --condition motivation \
-  --out evals/private/p02/snapshots/motivation
+  --memory ~/memory-study/p02/goals-rationale --condition goals_rationale \
+  --out evals/private/p02/snapshots/goals_rationale
 python3 .claude/skills/baseline-shared/eval_run.py snapshot \
-  --memory ~/memory-study/p02/motivation --condition no_clustering \
+  --memory ~/memory-study/p02/goals-rationale --condition no_clustering \
   --out evals/private/p02/snapshots/no_clustering
 ```
 
@@ -180,8 +196,8 @@ Run all finalized questions (800 is an example retrieval budget, not a study dec
 ```sh
 python3 evals/run_answers.py \
   --cases evals/private/p02/labels/cases.final.json \
-  --baseline-snapshot evals/private/p02/snapshots/baseline \
-  --motivation-snapshot evals/private/p02/snapshots/motivation \
+  --goals-only-snapshot evals/private/p02/snapshots/goals_only \
+  --goals-rationale-snapshot evals/private/p02/snapshots/goals_rationale \
   --no-clustering-snapshot evals/private/p02/snapshots/no_clustering \
   --include-no-memory \
   --model YOUR_MODEL_ID --budget 800 \
@@ -197,8 +213,8 @@ This step makes model calls, with costs and text transmission to the configured 
 ```sh
 python3 evals/prepare_review.py \
   --cases evals/private/p02/labels/cases.final.json \
-  --left-log evals/private/p02/logs/run01/baseline.jsonl \
-  --right-log evals/private/p02/logs/run01/motivation.jsonl \
+  --left-log evals/private/p02/logs/run01/goals_only.jsonl \
+  --right-log evals/private/p02/logs/run01/goals_rationale.jsonl \
   --reviewer p02 --out evals/private/p02/review/run01
 python3 evals/serve_review.py \
   --review evals/private/p02/review/run01/review.json --port 0
@@ -215,17 +231,30 @@ Choose A, B or Neutral, then **Export ratings**. Save the downloaded file under 
 
 The [draft protocol](evals/draft_protocol.md) proposes participant-level preference summaries, separate development/new-user results, researcher evidence checks and efficiency statistics for a pilot of at most ten people. Aggregation and statistical analysis are **not automated yet**. Do not treat multiple questions as independent users or describe these ratings as completed RLHF training.
 
+Retrieval diagnostics use a gold JSON object shaped as `{request: {condition: {clusters, memory_ids, goal_ids, rationale_ids?}}}`. `goal_recall` and `rationale_recall` measure retrieval of designated records, not their correctness or anything about the user. The repository contains only `examples/gold/synthetic.json`; no validated participant gold set has been built.
+
+### Existing-store migration
+
+Legacy identifiers are accepted at read time with a deprecation warning. To rewrite a writable store in place, preserving a revision entry for each renamed record, run:
+
+```sh
+python3 .claude/skills/memory-shared/mem.py --dir PATH migrate
+python3 .claude/skills/baseline-shared/bmem.py --dir GOALS_ONLY_PATH migrate
+```
+
+Migration is idempotent and refuses a `FROZEN` snapshot. The older condition names and eval CLI flags remain deprecated aliases so existing study artifacts can still be read.
+
 ## Repository map and current limits
 
-- `.claude/skills/memory-build/`, `memory-retrieve/`, `memory-shared/`: motivation-aware build, live retrieval/update, storage and parser.
-- `.claude/skills/build-baseline-memory/`, `use-baseline-memory/`, `baseline-shared/`: baseline and matched evaluation runner.
+- `.claude/skills/memory-build/`, `memory-retrieve/`, `memory-shared/`: goal-understanding build, live retrieval/update, storage and parser.
+- `.claude/skills/build-baseline-memory/`, `use-baseline-memory/`, `baseline-shared/`: goals-only build and matched evaluation runner; directory names remain for compatibility.
 - `evals/`: question patterns, draft protocol, private intake audit, batch answer generation, blinding and local review launcher.
 - `examples/`: fictional fixtures for storage/software checks, not research results.
 - `tests/`: deterministic checks of data handling and review tooling, not proof of personalized usefulness.
 
 Implemented: parsing ChatGPT/Claude exports; evidence-linked JSON memory with overlapping clusters and revisions; model-guided extraction/selection; no-memory and no-clustering answer conditions in the shared runner; local paired review and ratings export. Models make semantic judgments; Python validates and persists their operations.
 
-Pending: finalized study models/budgets; independently validated history-specific questions; four-way ranking and rank scoring; same-information ordinary-memory baseline; automated question generation/validation; aggregate analysis; secure multi-user hosted delivery. New model training is not implemented. See [baseline details](docs/baseline-condition.md) and [participant workflow](evals/participant_workflow.md).
+Pending: finalized study models/budgets; independently validated history-specific questions; four-way ranking and rank scoring; same-information ordinary-memory comparison; automated question generation/validation; aggregate analysis; secure multi-user hosted delivery. New model training is not implemented. See [goals-only details](docs/goals-only-condition.md) and [participant workflow](evals/participant_workflow.md).
 
 ## Privacy
 

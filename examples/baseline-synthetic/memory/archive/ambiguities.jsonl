@@ -1,1 +1,1 @@
-{"ref": "conv-A/a1", "note": "Combines outcomes (considering a PhD; seeking independent research) with the user's stated reason for the order. Baseline keeps the two goals and drops the reason.", "batch": 1, "at": "2026-10-23T19:50:00+00:00"}
+{"ref": "conv-A/a1", "note": "Combines outcomes (considering a PhD; seeking independent research) with the user's stated reason for the order. Goals-only keeps the two goals and drops the reason.", "batch": 1, "at": "2026-10-31T00:10:50+00:00"}

@@ -12,7 +12,7 @@
     {
       "id": "c_research_career",
       "name": "Research career",
-      "description": "Deciding whether to pursue a PhD: goals, reasons, supervision and project-style preferences, relevant experiences and time limits. Excludes technical questions that merely mention research.",
+      "description": "Deciding whether to pursue a PhD: goals, rationales, supervision and project-style preferences, relevant experiences and time limits. Excludes technical questions that merely mention research.",
       "members": [
         "m_0001",
         "m_0002",

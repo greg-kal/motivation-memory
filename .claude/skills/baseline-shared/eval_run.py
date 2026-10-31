@@ -2,12 +2,12 @@
 """Condition-agnostic evaluation: frozen snapshots + isolated, tool-less model calls.
 
 Run every condition through this runner so the answer prompt, retrieval budget, model flags,
-and tool allowances match. It reads either store format (baseline `memory_ids`, motivation-aware
+and tool allowances match. It reads either store format (goals-only `memory_ids`, goal-understanding
 `members`) and reduces both to the same projection.
 
-  eval_run.py snapshot --memory DIR --condition baseline|motivation|no_clustering --out SNAP
+  eval_run.py snapshot --memory DIR --condition goals_only|goals_rationale|no_clustering --out SNAP
       copy ONLY the test-time projection of active records + active cluster index; no evidence,
-      excerpts, archive, revisions or logs. Mark FROZEN and make files read-only. Baseline
+      excerpts, archive, revisions or logs. Mark FROZEN and make files read-only. Goals-only
       snapshots are refused while the store fails validation or has unacknowledged boundary flags.
   eval_run.py ask --snapshot SNAP|--no-memory --prompt TEXT --budget TOKENS --model MODEL --log LOGDIR
       clustered conditions use three fresh `claude -p` processes; no_clustering uses two;
@@ -24,6 +24,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from bmem import GENERAL, PROJECTION, Store, tok  # noqa: E402
+
+CONDITION_ALIASES = {"baseline": "goals_only", "motivation": "goals_rationale"}
+
+
+def canonical_condition(condition, warn=True):
+    canonical = CONDITION_ALIASES.get(condition, condition)
+    if warn and canonical != condition:
+        print(f"deprecated: condition {condition!r}; use {canonical!r}", file=sys.stderr)
+    return canonical
 
 # Shared by every condition, verbatim (also quoted in use-baseline-memory/SKILL.md).
 SHARED_INSTRUCTION = ("Select memories that could materially affect the answer, including relevant goals, "
@@ -50,31 +59,47 @@ def now():
 # ---------- snapshot ----------
 
 def load_condition(memory, condition):
+    condition = canonical_condition(condition)
     src = Path(memory)
     mem = json.loads((src / "memories.json").read_text())
     idx = json.loads((src / "index.json").read_text())
     meta = json.loads((src / "meta.json").read_text()) if (src / "meta.json").exists() else {}
-    fmt = "baseline" if meta.get("condition") == "baseline" else \
-        "motivation" if all("members" in c for c in idx["clusters"]) else None
+    stored = canonical_condition(meta.get("condition"), warn=meta.get("condition") in CONDITION_ALIASES)
+    fmt = "goals_only" if stored == "goals_only" else \
+        "goals_rationale" if all("members" in c for c in idx["clusters"]) else None
     if fmt != condition:
         sys.exit(f"{src} looks like condition {fmt!r}, not {condition!r}")
-    key = "memory_ids" if fmt == "baseline" else "members"
-    live = {m: {k: r.get(k) for k in PROJECTION} for m, r in mem.items() if r["status"] != "superseded"}
+    key = "memory_ids" if fmt == "goals_only" else "members"
+    live = {}
+    legacy_type = False
+    for mid, r in mem.items():
+        if r["status"] == "superseded":
+            continue
+        projected = {k: r.get(k) for k in PROJECTION}
+        if r.get("type") == "motivation":
+            projected["type"] = "rationale"
+            legacy_type = True
+        if projected["type"] == "rationale":
+            projected["goal_ids"] = r.get("goal_ids", [])
+        live[mid] = projected
+    if legacy_type:
+        print("deprecated: legacy motivation record types were read as rationale", file=sys.stderr)
     clusters = [{"id": c["id"], "name": c["name"], "description": c["description"],
                  "memory_ids": [m for m in c[key] if m in live]} for c in idx["clusters"] if c["status"] == "active"]
     return clusters, live
 
 
 def snapshot(memory, condition, out):
-    if condition == "baseline":
+    condition = canonical_condition(condition)
+    if condition == "goals_only":
         s = Store(memory, readonly=True)
         bad = s.validate()
         if bad:
-            sys.exit("baseline store fails validation: " + "; ".join(bad[:5]))
+            sys.exit("goals-only store fails validation: " + "; ".join(bad[:5]))
         open_flags = [f["target"] for f in s.lint() if not f["acknowledged"]]
         if open_flags:
             sys.exit(f"unacknowledged boundary flags {open_flags}: rewrite or `bmem.py ack` them first")
-    source = "motivation" if condition == "no_clustering" else condition
+    source = "goals_rationale" if condition == "no_clustering" else condition
     clusters, live = load_condition(memory, source)
     if condition == "no_clustering":
         clusters = []
@@ -171,7 +196,15 @@ def ask(snap, request, budget, settings, log_dir, call=claude):
     log_dir = _check_log_dir(log_dir, snap)
     idx = json.loads((snap / "index.json").read_text()) if snap is not None else {"condition": "no_memory", "clusters": []}
     mem = json.loads((snap / "memories.json").read_text()) if snap is not None else {}
-    if idx.get("condition") not in ("baseline", "motivation", "no_clustering", "no_memory"):
+    raw_condition = idx.get("condition")
+    idx["condition"] = canonical_condition(raw_condition, warn=raw_condition in CONDITION_ALIASES)
+    legacy_records = [r for r in mem.values() if r.get("type") == "motivation"]
+    if legacy_records:
+        print("deprecated: legacy snapshot record types were read as rationale", file=sys.stderr)
+        for r in legacy_records:
+            r["type"] = "rationale"
+            r.setdefault("goal_ids", [])
+    if idx.get("condition") not in ("goals_only", "goals_rationale", "no_clustering", "no_memory"):
         sys.exit("unknown snapshot condition")
     if idx.get("condition") == "no_clustering" and idx["clusters"]:
         sys.exit("no_clustering snapshot must not contain clusters")
@@ -268,19 +301,22 @@ def probe(settings, call=claude, control=_control):
 
 
 def check_settings(logs):
-    seen = {}
+    seen, budgets = {}, set()
     for p in logs:
         for line in Path(p).read_text().splitlines():
             r = json.loads(line)
-            seen.setdefault(r["settings"]["fingerprint"], set()).add(r.get("condition"))
-    return {"identical": len(seen) == 1, "fingerprints": {k: sorted(v) for k, v in seen.items()}}
+            seen.setdefault(r["settings"]["fingerprint"], set()).add(canonical_condition(r.get("condition"), warn=False))
+            budgets.add(r.get("budget_tokens"))
+    return {"identical": len(seen) == 1 and len(budgets) == 1,
+            "fingerprints": {k: sorted(v) for k, v in seen.items()}}
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("snapshot"); p.add_argument("--memory", required=True); p.add_argument("--out", required=True)
-    p.add_argument("--condition", required=True, choices=["baseline", "motivation", "no_clustering"])
+    p.add_argument("--condition", required=True,
+                   choices=["goals_only", "goals_rationale", "no_clustering", "baseline", "motivation"])
     for name in ("ask", "probe"):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="pin the same model for every condition")

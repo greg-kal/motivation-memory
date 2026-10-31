@@ -1,5 +1,13 @@
 {
   "cutoff": "2025-04-01",
+  "sources": [
+    {
+      "file": "examples/synthetic/conversations.json",
+      "format": "chatgpt",
+      "conversations": 4
+    }
+  ],
+  "skipped_sources": [],
   "ambiguous": [
     {
       "conv": "conv-E",

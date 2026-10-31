@@ -1,8 +1,8 @@
-{"memory": "m_0001", "conv": "conv-A", "msg": "a1", "stated_at": "2025-01-10T10:00:00+00:00", "excerpt": "I'm thinking about doing a PhD", "role": "user", "added_at": "2026-10-23T19:50:00+00:00"}
-{"memory": "m_0002", "conv": "conv-A", "msg": "a1", "stated_at": "2025-01-10T10:00:00+00:00", "excerpt": "Can you suggest a project?", "role": "user", "added_at": "2026-10-23T19:50:00+00:00"}
-{"memory": "m_0003", "conv": "conv-A", "msg": "a3", "stated_at": "2025-01-10T10:05:00+00:00", "excerpt": "I can only spare about 8 hours a week", "role": "user", "added_at": "2026-10-23T19:50:00+00:00"}
-{"memory": "m_0004", "conv": "conv-A", "msg": "a3", "stated_at": "2025-01-10T10:05:00+00:00", "excerpt": "I'd prefer something exploratory over a replication", "role": "user", "added_at": "2026-10-23T19:50:00+00:00"}
-{"memory": "m_0005", "conv": "conv-B", "msg": "b1", "stated_at": "2025-02-20T09:00:00+00:00", "excerpt": "I finished the independent study", "role": "user", "added_at": "2026-10-23T19:50:00+00:00"}
-{"memory": "m_0005", "conv": "conv-B", "msg": "b1", "stated_at": "2025-02-20T09:00:00+00:00", "excerpt": "I disliked working without any feedback", "role": "user", "added_at": "2026-10-23T19:50:00+00:00"}
-{"memory": "m_0006", "conv": "conv-B", "msg": "b1", "stated_at": "2025-02-20T09:00:00+00:00", "excerpt": "I'd want regular supervision", "role": "user", "added_at": "2026-10-23T19:50:00+00:00"}
-{"memory": "m_0007", "conv": "conv-C", "msg": "c1", "stated_at": "2025-03-05T14:00:00+00:00", "excerpt": "my pandas groupby in my research notebook", "role": "user", "added_at": "2026-10-23T19:50:00+00:00"}
+{"memory": "m_0001", "conv": "conv-A", "msg": "a1", "stated_at": "2025-01-10T10:00:00+00:00", "excerpt": "I'm thinking about doing a PhD", "role": "user", "added_at": "2026-10-31T00:10:50+00:00"}
+{"memory": "m_0002", "conv": "conv-A", "msg": "a1", "stated_at": "2025-01-10T10:00:00+00:00", "excerpt": "Can you suggest a project?", "role": "user", "added_at": "2026-10-31T00:10:50+00:00"}
+{"memory": "m_0003", "conv": "conv-A", "msg": "a3", "stated_at": "2025-01-10T10:05:00+00:00", "excerpt": "I can only spare about 8 hours a week", "role": "user", "added_at": "2026-10-31T00:10:50+00:00"}
+{"memory": "m_0004", "conv": "conv-A", "msg": "a3", "stated_at": "2025-01-10T10:05:00+00:00", "excerpt": "I'd prefer something exploratory over a replication", "role": "user", "added_at": "2026-10-31T00:10:50+00:00"}
+{"memory": "m_0005", "conv": "conv-B", "msg": "b1", "stated_at": "2025-02-20T09:00:00+00:00", "excerpt": "I finished the independent study", "role": "user", "added_at": "2026-10-31T00:10:50+00:00"}
+{"memory": "m_0005", "conv": "conv-B", "msg": "b1", "stated_at": "2025-02-20T09:00:00+00:00", "excerpt": "I disliked working without any feedback", "role": "user", "added_at": "2026-10-31T00:10:50+00:00"}
+{"memory": "m_0006", "conv": "conv-B", "msg": "b1", "stated_at": "2025-02-20T09:00:00+00:00", "excerpt": "I'd want regular supervision", "role": "user", "added_at": "2026-10-31T00:10:50+00:00"}
+{"memory": "m_0007", "conv": "conv-C", "msg": "c1", "stated_at": "2025-03-05T14:00:00+00:00", "excerpt": "my pandas groupby in my research notebook", "role": "user", "added_at": "2026-10-31T00:10:50+00:00"}

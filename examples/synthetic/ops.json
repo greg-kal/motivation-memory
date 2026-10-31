@@ -1,10 +1,10 @@
 [
   {"op": "add_cluster", "id": "c_research_career", "name": "Research career",
-   "description": "Deciding whether to pursue a PhD: goals, reasons, supervision and project-style preferences, relevant experiences and time limits. Excludes technical questions that merely mention research."},
+   "description": "Deciding whether to pursue a PhD: goals, rationales, supervision and project-style preferences, relevant experiences and time limits. Excludes technical questions that merely mention research."},
   {"op": "add_memory", "type": "goal", "support": "explicit", "scope": ["career"], "clusters": ["c_research_career"],
    "content": "Is considering doing a PhD.",
    "evidence": [{"conv": "conv-A", "msg": "a1", "date": "2025-01-10", "excerpt": "I'm thinking about doing a PhD"}]},
-  {"op": "add_memory", "type": "motivation", "support": "explicit", "scope": ["career"], "clusters": ["c_research_career"],
+  {"op": "add_memory", "type": "rationale", "support": "explicit", "scope": ["career"], "goal_ids": ["m_0001"], "clusters": ["c_research_career"],
    "content": "Wants to find out whether independent research is enjoyable before committing to a PhD.",
    "evidence": [{"conv": "conv-A", "msg": "a1", "date": "2025-01-10", "excerpt": "I want to see if I actually enjoy independent research first"}]},
   {"op": "add_memory", "type": "constraint", "support": "explicit", "scope": ["time", "projects"], "clusters": ["general", "c_research_career"],

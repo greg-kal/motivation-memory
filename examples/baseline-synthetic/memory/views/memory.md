@@ -1,4 +1,4 @@
-# Baseline memory (generated from JSON; do not edit)
+# Goals-only memory (generated from JSON; do not edit)
 
 cutoff: 2025-04-01 · budget: 2000 tokens
 

@@ -1,0 +1,5 @@
+{
+  "clusters": [
+    {"id": "general", "name": "General", "description": "General goals", "members": ["m_0001", "m_0002"], "status": "active"}
+  ]
+}

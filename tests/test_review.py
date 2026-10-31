@@ -12,8 +12,8 @@ class ReviewTest(unittest.TestCase):
                  'settings':{'fingerprint':'matched'}, 'budget_tokens':800, 'parse_errors':[]}]
     def test_blinding_keeps_private_material_separate(self):
         bundle, key = module.prepare([{'id':'c1','question':'Question?','source_refs':['private'],
-                                      'acceptable_behavior':['secret rubric']}], self.rows('baseline'),
-                                     self.rows('motivation'), 'p01', random.Random(3))
+                                      'acceptable_behavior':['secret rubric']}], self.rows('goals_only'),
+                                     self.rows('goals_rationale'), 'p01', random.Random(3))
         self.assertEqual(set(bundle['cases'][0]), {'id','question','answers'})
         self.assertNotIn('private', str(bundle))
         self.assertNotIn('fingerprint', str(bundle))
@@ -22,9 +22,15 @@ class ReviewTest(unittest.TestCase):
     def test_settings_budgets_and_parse_errors_checked(self):
         cases=[{'id':'c1','question':'Question?'}]
         for field,value in [('parse_errors',['stage1']),('budget_tokens',900),('settings',{'fingerprint':'other'})]:
-            right=self.rows('motivation');right[0][field]=value
-            with self.assertRaises(ValueError): module.prepare(cases,self.rows('baseline'),right,'p01')
-        with self.assertRaises(ValueError): module.prepare(cases,self.rows('baseline')*2,self.rows('motivation'),'p01')
+            right=self.rows('goals_rationale');right[0][field]=value
+            with self.assertRaises(ValueError): module.prepare(cases,self.rows('goals_only'),right,'p01')
+        with self.assertRaises(ValueError): module.prepare(cases,self.rows('goals_only')*2,self.rows('goals_rationale'),'p01')
+
+    def test_legacy_log_conditions_are_accepted(self):
+        _, key = module.prepare([{'id':'c1','question':'Question?'}], self.rows('baseline'),
+                                self.rows('motivation'), 'p01', random.Random(3))
+        self.assertEqual({key['cases']['c1']['A']['condition'],key['cases']['c1']['B']['condition']},
+                         {'goals_only','goals_rationale'})
 
 class LocalWorkflowTest(unittest.TestCase):
     def load(self,name):
@@ -57,6 +63,12 @@ class LocalWorkflowTest(unittest.TestCase):
             p.write_text(json.dumps([{'id':'c','status':'approved_development',
                                       'question':'What does `[x * 2 for x in range(4)]` return?'}]))
             self.assertEqual(len(module.questions(p)),1)
+            p.write_text(json.dumps([{'id':'c','status':'frozen_held_out','question':'Question?',
+                                      'acceptable_behavior':[],'success_criteria':[]}]))
+            with self.assertRaises(ValueError):module.questions(p)
+            p.write_text(json.dumps([{'id':'c','status':'frozen_held_out','question':'Question?',
+                                      'acceptable_behavior':['grounded'],'success_criteria':['use rationale']}]))
+            self.assertEqual(len(module.questions(p)),1)
     def test_question_bank_has_twelve_items_per_set(self):
         import json
         rows=json.loads((Path(__file__).parents[1]/'evals/question_bank.draft.json').read_text())
@@ -65,3 +77,21 @@ class LocalWorkflowTest(unittest.TestCase):
                          [f'C{i:02d}' for i in range(1,13)])
         self.assertTrue(all(r['status']=='placeholder_not_runnable' for r in rows[12:24]))
         self.assertEqual(sum('[' in r['question'] for r in rows[:12]+rows[24:]),1)
+        self.assertTrue(all(r.get('construct_fit') in {'in_scope','beyond_construct'} for r in rows[:24]))
+        self.assertTrue(all(isinstance(r.get('construct_note'),str) and r['construct_note'] for r in rows[:24]))
+        self.assertEqual({r['id'] for r in rows[:24] if r['construct_fit']=='beyond_construct'},
+                         {'S04','S05','S06','S08','S09','H08'})
+        self.assertTrue(all(r.get('suggested_rewording') for r in rows[:24]
+                            if r['construct_fit']=='beyond_construct'))
+        self.assertTrue(all('success_criteria' in r for r in rows))
+
+    def test_deprecated_cli_flags_resolve_to_current_inputs(self):
+        import argparse
+        from types import SimpleNamespace
+        init=self.load('init_participant'); run=self.load('run_answers'); parser=argparse.ArgumentParser()
+        memories=SimpleNamespace(goals_rationale_memory=None,goals_only_memory=None,
+                                 motivation_memory='old-rationale',baseline_memory='old-goals')
+        snapshots=SimpleNamespace(goals_rationale_snapshot=None,goals_only_snapshot=None,
+                                  motivation_snapshot='old-rationale-snap',baseline_snapshot='old-goals-snap')
+        self.assertEqual(init.memory_args(memories,parser),('old-rationale','old-goals'))
+        self.assertEqual(run.snapshot_args(snapshots,parser),('old-goals-snap','old-rationale-snap'))

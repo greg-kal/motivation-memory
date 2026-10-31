@@ -1,6 +1,6 @@
 {
  "Should I do a PhD?": {
-  "baseline": {"clusters": ["c_research_career"], "memory_ids": ["m_0001", "m_0002", "m_0003", "m_0005", "m_0006"]},
-  "motivation": {"clusters": ["c_research_career"], "memory_ids": ["m_0001", "m_0002", "m_0003", "m_0005", "m_0006"], "motivation_ids": ["m_0002"]}
+  "goals_only": {"clusters": ["c_research_career"], "memory_ids": ["m_0001", "m_0002", "m_0003", "m_0005", "m_0006"], "goal_ids": ["m_0001", "m_0002"]},
+  "goals_rationale": {"clusters": ["c_research_career"], "memory_ids": ["m_0001", "m_0002", "m_0003", "m_0005", "m_0006"], "goal_ids": ["m_0001"], "rationale_ids": ["m_0002"]}
  }
 }

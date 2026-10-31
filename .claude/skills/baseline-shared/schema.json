@@ -1,7 +1,7 @@
 {
-  "condition": "baseline",
+  "condition": "goals_only",
   "types": ["goal", "preference", "constraint", "experience", "fact"],
-  "excluded_types": ["motivation"],
+  "excluded_types": ["rationale", "motivation"],
   "support": ["explicit", "inferred"],
   "status": ["active", "uncertain", "superseded", "completed"],
   "cluster_status": ["active", "merged", "retired"],
@@ -12,7 +12,7 @@
   "memory_fields": {
     "id": "stable ID, assigned by the store (m_0001...)",
     "content": "concise claim about the user; no explanation of why a goal matters",
-    "type": "one of types (no motivation category)",
+    "type": "one of types (no rationale category)",
     "scope": "list of short strings: contexts where the claim applies",
     "evidence": "list of {conv, msg, stated_at, role}; at least one must be a user message. Excerpts are verified, then stored only in archive/evidence.jsonl",
     "support": "explicit (user said it) | inferred (concluded from user messages)",

@@ -1,0 +1,16 @@
+{
+  "m_0001": {
+    "id": "m_0001", "content": "Is considering doing a PhD.", "type": "goal",
+    "scope": ["career"], "support": "explicit", "status": "active",
+    "valid_from": null, "valid_until": null, "last_supported_at": "2025-01-10",
+    "evidence": [{"conv": "legacy", "msg": "1", "date": "2025-01-10", "role": "user"}],
+    "revision": {"supersedes": [], "superseded_by": null, "conflicts_with": [], "evidence": []}
+  },
+  "m_0002": {
+    "id": "m_0002", "content": "Wants to test whether independent research is enjoyable.", "type": "motivation",
+    "scope": ["career"], "support": "explicit", "status": "active",
+    "valid_from": null, "valid_until": null, "last_supported_at": "2025-01-10",
+    "evidence": [{"conv": "legacy", "msg": "1", "date": "2025-01-10", "role": "user"}],
+    "revision": {"supersedes": [], "superseded_by": null, "conflicts_with": [], "evidence": []}
+  }
+}

@@ -5,6 +5,7 @@
   {
    "id": "conv-A",
    "title": "PhD project idea",
+   "source": "chatgpt",
    "created": "2025-01-10T10:00:00+00:00",
    "messages": [
     {
@@ -30,6 +31,7 @@
   {
    "id": "conv-B",
    "title": "Study reflection",
+   "source": "chatgpt",
    "created": "2025-02-20T09:00:00+00:00",
    "messages": [
     {
@@ -49,6 +51,7 @@
   {
    "id": "conv-C",
    "title": "pandas speedup",
+   "source": "chatgpt",
    "created": "2025-03-05T14:00:00+00:00",
    "messages": [
     {

@@ -3,3 +3,6 @@ __pycache__/
 # Participant histories, answer bundles and ratings stay off GitHub.
 evals/private/
 evals/review/reviews/
+
+# Personal Claude Code settings.
+.claude/settings.local.json

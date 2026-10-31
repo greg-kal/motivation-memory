@@ -4,10 +4,28 @@ import argparse
 import json
 import random
 import secrets
+import sys
 from pathlib import Path
+
+ALIASES = {'baseline':'goals_only', 'motivation':'goals_rationale'}
+
+
+def canonical_rows(rows):
+    warned=False
+    out=[]
+    for row in rows:
+        row=dict(row)
+        if row.get('condition') in ALIASES:
+            row['condition']=ALIASES[row['condition']]
+            warned=True
+        out.append(row)
+    if warned:
+        print('deprecated: legacy log conditions were read using current names',file=sys.stderr)
+    return out
 
 
 def prepare(cases, left, right, reviewer, rng=None):
+    left, right = canonical_rows(left), canonical_rows(right)
     rng = rng or random.SystemRandom()
     if not cases or not isinstance(cases, list):
         raise ValueError('cases must be a non-empty list')

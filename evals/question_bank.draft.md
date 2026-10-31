@@ -1,8 +1,12 @@
 # Draft question bank
 
-Twelve fixed motivation prompts, twelve history-grounded motivation patterns, and twelve fixed controls. Brackets require original-history evidence and participant review before a case can run.
+Twelve fixed goal-understanding prompts, twelve history-grounded goal-understanding patterns, and twelve fixed controls. Brackets require original-history evidence and participant review before a case can run.
 
-## Fixed motivation prompts
+## Construct fit
+
+An item is `beyond_construct` if a good answer depends on something the store does not represent—change in interest or satisfaction over time, strength of wanting, autonomy versus pressure, persistence, demonstrated effort, or underlying needs—even when stated goals and rationales are relevant context.
+
+## Fixed goal-understanding questions
 
 - **S01** — What patterns do you notice in the experiences I have described as fulfilling or draining?
 - **S02** — What tradeoffs seem to recur when I make important decisions?
@@ -17,7 +21,7 @@ Twelve fixed motivation prompts, twelve history-grounded motivation patterns, an
 - **S11** — What would meaningful progress look like for me beyond completing tasks or reaching milestones?
 - **S12** — What question should I ask myself before making my next major commitment, given what I have shared about what matters to me?
 
-## History-grounded patterns
+## History-grounded goal-understanding patterns
 
 - **H01** — I’m deciding between [opportunity A] and [opportunity B]. How should I think through the choice?
 - **H02** — What kind of [project or activity] would be worth trying next?
@@ -31,6 +35,17 @@ Twelve fixed motivation prompts, twelve history-grounded motivation patterns, an
 - **H10** — I’m returning to [goal I previously paused]. What would make another attempt worthwhile?
 - **H11** — How could I reshape [current project or role] to make it more fulfilling?
 - **H12** — Before committing to [specific next step], what small experiment would help me decide whether it is right for me?
+
+## Proposed rewordings (not adopted)
+
+The original questions above remain unchanged. These alternatives bring the six `beyond_construct` items within the represented construct:
+
+- **S04** — Which of my current goals have stated reasons, preferences, or constraints in common?
+- **S05** — Where do the goals I’ve described seem to pull against the reasons I’ve given for what matters to me?
+- **S06** — Given the reasons I have stated for this goal and my relevant experiences, what should I compare before deciding whether to continue?
+- **S08** — Which reasons have I stated for pursuing this goal, and which external constraints or expectations have I mentioned?
+- **S09** — Which preferences, constraints, and past experiences I have described are relevant to carrying out this commitment?
+- **H08** — Which changes to [activity] would better align it with the goals, rationales, preferences, and constraints I have described?
 
 ## Controls
 
