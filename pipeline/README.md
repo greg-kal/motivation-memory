@@ -1,0 +1,88 @@
+# Claude API pipeline
+
+Ask a question in a local UI. It goes to the Claude API under every configured condition (design: [docs/memory-retrieval-design.md](../docs/memory-retrieval-design.md)):
+
+| Condition | Snapshot | `mode` | Calls |
+|---|---|---|---|
+| **B** `no_memory` (control) | none | — | answer |
+| **E** goal understanding | `goals_rationale` | `clustered` | select clusters, select records, answer |
+| **A1** no clustering | `no_clustering` | `flat` | select records, answer |
+| **A2** goals only | `goals_only` | `clustered` | select clusters, select records, answer |
+
+Every answer call is the same: `BASE_SYSTEM` (+ `MEMORY_LAYER` for memory conditions) as the system prompt, the question as the only user message, no tools. Retrieval happens first, in separate stateless calls to the same model with the same settings. It uses the stage templates imported from `.claude/skills/baseline-shared/eval_run.py`, so this pipeline and the CLI runner cannot drift apart. Code then packs the ranked records into `retrieval_budget` tokens.
+
+- The memory layer has identical wording and format in E, A1 and A2. It shows the snapshot's projected records (including `goal_ids` on rationales) but never cluster names.
+- It is injected even when nothing was selected (`(no relevant memories)`).
+- A1 is never sent a cluster index.
+- The settings fingerprint covers the settings, `BASE_SYSTEM`, `MEMORY_LAYER`, the retrieval templates, and each condition's id, mode and snapshot condition.
+
+## Setup
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r pipeline/requirements.txt
+export ANTHROPIC_API_KEY=...        # or an `ant auth login` profile
+cp pipeline/conditions.example.json pipeline/conditions.local.json   # ignored by git
+```
+
+Make frozen snapshots with the shared runner. No evidence archive, revisions or raw history is copied into them:
+
+```sh
+E=.claude/skills/baseline-shared/eval_run.py
+python3 $E snapshot --memory ~/memory-study/p02/goals-rationale --condition goals_rationale --out evals/private/p02/snapshots/goals_rationale
+python3 $E snapshot --memory ~/memory-study/p02/goals-rationale --condition no_clustering   --out evals/private/p02/snapshots/no_clustering
+python3 $E snapshot --memory ~/memory-study/p02/goals-only      --condition goals_only      --out evals/private/p02/snapshots/goals_only
+```
+
+Point each condition at its snapshot in `conditions.local.json`. Relative paths resolve against the config file's folder. A condition with `"snapshot": null` is skipped.
+
+```json
+{"id": "goals_rationale", "label": "E: goal understanding, clustered", "mode": "clustered",
+ "snapshot": "../evals/private/p02/snapshots/goals_rationale"}
+```
+
+Loading refuses these:
+- a folder that is not a frozen snapshot
+- a `mode` that does not match the snapshot (`no_clustering` must be `flat`; `goals_rationale`/`goals_only` must be `clustered`)
+- a `no_clustering` snapshot whose records differ from the configured `goals_rationale` snapshot
+- the old `memory_dir`/`instructions`/`max_tool_turns` keys
+
+Settings:
+- `retrieval_budget` (B_r, tokens of packed memory) is required once any memory condition is enabled.
+- `max_clusters` (k) defaults to `null`, which means no cap, as in `eval_run.py`. When set, the first k clusters the model lists are kept; the rest are logged in `clusters_over_limit`.
+
+## Run
+
+```sh
+.venv/bin/python -m pipeline.server --config pipeline/conditions.local.json --log pipeline/logs/dev.jsonl
+.venv/bin/python -m pipeline.server ... --blind   # participant sessions
+```
+
+- **Default mode:** each answer shows its condition, calls, retrieved memories and token use, latency and flags.
+- **`--blind`:** answers appear as numbered slots in a shuffled order. The UI receives no condition IDs or diagnostics. The slot-to-condition key is only in the log.
+
+The server listens on 127.0.0.1 and refuses cross-origin posts. Every question makes paid API calls: 1 for the control, 2 for A1 and 3 each for E and A2. A retrieval stage whose reply cannot be parsed is retried once. If the retry also fails, a fallback is used: word-overlap cluster choice, or candidate order. The fallback is logged in `retrieval.degraded`, and the answer gets the flag `retrieval_degraded`.
+
+## Log rows (`--log`, JSONL)
+
+Each row records:
+- the question, session, settings and fingerprint
+- skipped conditions
+
+Each condition's result records:
+- `slot`, `answer`, `stop_reason`, `flags` (`truncated`, `refusal:<category>`, `retrieval_degraded`), `error`
+- `calls`: each call's stage (`stage1`, `stage2`, `answer`), stop reason and usage
+- `retrieval` (memory conditions): `snapshot`, `mode`, `clusters`, `clusters_over_limit`, `candidate_ids`, `selected_ids`, `included_ids`, `dropped_over_budget`, `context_tokens`, `budget_tokens`, `operations`, `retried`, `degraded`
+- summed `usage`, `latency_s` and `request_ids`
+- `served_by`, the model on each call
+- `fallback_ran`
+
+Server-side refusal fallback (`fallbacks: true`) is on by default and applies to retrieval calls as well. A fallback answer comes from a different model, so for matched comparisons either set `"fallbacks": false` or exclude rows where `fallback_ran` is true.
+
+Keep logs outside every snapshot and memory directory; the server refuses a log path inside one. Logs contain participant questions and answers, so they stay off GitHub (`pipeline/logs/` is ignored).
+
+## Not built yet
+
+- Preference capture and 1–4 ranking in this UI
+- Conversation history (each question is independent)
+- Streaming
+- Pulling in a rationale's linked goal automatically (see "To decide" in the design doc)
