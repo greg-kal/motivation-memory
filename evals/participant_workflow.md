@@ -28,7 +28,7 @@ Before running, finalize a minimal manifest containing IDs and exact questions. 
 
 ## 4. Generate matched answers
 
-Run `.claude/skills/baseline-shared/eval_run.py probe` on the configured machine. Snapshot both memory builds using the shared runner, then derive `no_clustering` from the goal-understanding store. `run_answers.py --include-no-memory --no-clustering-snapshot PATH` adds the two additional conditions. See the root README for the command sequence. The runner sends selected text to the model provider. Real user data processing requires participant authorization. No provider calls occur in init_participant.py or the browser reviewer.
+On the `claude-code` backend, run `.claude/skills/baseline-shared/eval_run.py probe --backend claude-code` on the configured machine. The default Tinker backend needs no probe. Snapshot both memory builds using the shared runner, then derive `no_clustering` from the goal-understanding store. `run_answers.py --include-no-memory --no-clustering-snapshot PATH` adds the two additional conditions. See the root README for the command sequence. The runner sends selected text to the model provider, which is Tinker by default. Real user data processing requires participant authorization. No provider calls occur in init_participant.py or the browser reviewer.
 
 ## 5. Blind, rate, return
 

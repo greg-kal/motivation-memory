@@ -70,7 +70,8 @@ The build model can't be read by a script. Pass it with `init --build-model`; it
 
 ```
 S=.claude/skills/baseline-shared
-python3 $S/eval_run.py probe --model MODEL                       # once per machine/version; must say "isolated"
+# default backend is Tinker (.venv/bin/python, TINKER_API_KEY). With --backend claude-code, first run:
+#   python3 $S/eval_run.py probe --backend claude-code --model MODEL   # once per machine/version; must say "isolated"
 python3 $S/eval_run.py snapshot --memory OUT_B --condition goals_only --out SNAP_B
 python3 $S/eval_run.py snapshot --memory OUT_G --condition goals_rationale --out SNAP_G
 python3 $S/eval_run.py ask --snapshot SNAP_B --prompt "..." --budget 800 --model MODEL --log LOGS
@@ -88,7 +89,8 @@ Stdout is the answer alone. `LOGS/<condition>.jsonl` holds the request, clusters
 ### Enforced by code
 
 - Snapshot holds only the projection, marked `FROZEN` with read-only permissions. `bmem.py` refuses every write, and opening the evidence archive, when `FROZEN` exists or `MEMORY_MODE=eval`.
-- Each model call is a new `claude -p` process with:
+- With `--backend tinker` (the default), each model call is one stateless Messages API request to Tinker. It carries the fixed system prompt, a pinned model, optional effort, and the prompt; it has no tools, no files and no session.
+- With `--backend claude-code`, each model call is a new `claude -p` process with:
   - `--tools ""`, so no file, shell or web access;
   - `--no-session-persistence`, `--disable-slash-commands`, `--strict-mcp-config`, `--setting-sources ""`;
   - a fixed `--system-prompt`, a pinned `--model`, and an optional `--effort`;
@@ -97,7 +99,7 @@ Stdout is the answer alone. `LOGS/<condition>.jsonl` holds the request, clusters
   No call inherits the build conversation. The model only sees what the runner puts in the prompt.
 - The retrieval budget is applied by code after the selector, whatever the selector returns.
 - Log directories inside a snapshot or a memory directory are refused.
-- `check-settings` fails if any logged call used a different command, version or prompt templates.
+- `check-settings` fails if any logged call used a different backend, command or model, version, or prompt templates.
 
 ### Verified on this machine (2026-10-23, Claude Code 2.1.309, `claude-haiku-5-5`)
 

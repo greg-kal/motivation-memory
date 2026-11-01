@@ -10,8 +10,12 @@ and tool allowances match. It reads either store format (goals-only `memory_ids`
       excerpts, archive, revisions or logs. Mark FROZEN and make files read-only. Goals-only
       snapshots are refused while the store fails validation or has unacknowledged boundary flags.
   eval_run.py ask --snapshot SNAP|--no-memory --prompt TEXT --budget TOKENS --model MODEL --log LOGDIR
-      clustered conditions use three fresh `claude -p` processes; no_clustering uses two;
-      no_memory uses one. All disable tools and use empty temporary working directories.
+      [--backend tinker|claude-code]
+      clustered conditions make three stateless, tool-less model calls; no_clustering makes two;
+      no_memory makes one. --backend tinker (the CLI default) sends them to Tinker's
+      Anthropic-compatible API through pipeline/tinker.py (TINKER_API_KEY, from the environment or
+      the repo's .env); --backend claude-code runs fresh `claude -p` processes with tools disabled
+      in empty temporary working directories.
       Clustered steps: 1) choose clusters, 2) prioritize candidate records,
       3) answer from budget-bounded context. Prints only the answer; IDs, sizes and settings go to
       LOGDIR/<condition>.jsonl (LOGDIR must be outside the snapshot and any memory directory).
@@ -118,6 +122,64 @@ def snapshot(memory, condition, out):
 
 # ---------- isolated model calls ----------
 
+BACKENDS = ("tinker", "claude-code")
+TINKER_MAX_TOKENS = 16000  # per call; includes the model's thinking
+
+
+def backend(settings):
+    """Library callers default to claude-code (unchanged behaviour); the CLI defaults to tinker."""
+    b = settings.get("backend") or "claude-code"
+    if b not in BACKENDS:
+        sys.exit(f"unknown backend {b!r}; use one of {BACKENDS}")
+    return b
+
+
+def _tinker_module():
+    repo = Path(__file__).resolve().parents[3]
+    if str(repo) not in sys.path:
+        sys.path.insert(0, str(repo))
+    from pipeline import tinker  # noqa: E402
+    return tinker
+
+
+def call_spec(settings):
+    """What identifies a call configuration, for the log and the settings fingerprint."""
+    if backend(settings) == "claude-code":
+        return command(settings)
+    return {"backend": "tinker", "endpoint": _tinker_module().BASE_URL, "model": settings["model"],
+            "effort": settings.get("effort"), "max_tokens": TINKER_MAX_TOKENS, "system": SYSTEM_PROMPT}
+
+
+_TINKER_CLIENT = []
+
+
+def tinker_call(prompt, settings, cwd=None):
+    """One stateless, tool-less Messages call through Tinker. `cwd` is accepted for interface parity."""
+    tinker = _tinker_module()
+    try:
+        import anthropic
+    except ImportError:
+        sys.exit("the tinker backend needs the anthropic SDK: run with .venv/bin/python "
+                 "(python3 -m venv .venv && .venv/bin/pip install -r pipeline/requirements.txt)")
+    if not _TINKER_CLIENT:
+        _TINKER_CLIENT.append(tinker.make_client())
+    kw = {"model": settings["model"], "max_tokens": TINKER_MAX_TOKENS, "system": SYSTEM_PROMPT,
+          "messages": [{"role": "user", "content": prompt}]}
+    if settings.get("effort"):
+        kw["output_config"] = {"effort": settings["effort"]}
+    try:
+        resp = _TINKER_CLIENT[0].messages.create(**kw)
+    except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
+        sys.exit(f"tinker call failed: {type(e).__name__}: {getattr(e, 'message', e)}")
+    if resp.stop_reason == "max_tokens":
+        print("warning: a tinker reply hit max_tokens and may be truncated", file=sys.stderr)
+    return tinker.text_of(resp)
+
+
+def default_call(settings):
+    return tinker_call if backend(settings) == "tinker" else claude
+
+
 def command(settings):
     cmd = ["claude", "-p", "--tools", "", "--no-session-persistence", "--disable-slash-commands",
            "--strict-mcp-config", "--setting-sources", "", "--system-prompt", SYSTEM_PROMPT,
@@ -137,7 +199,7 @@ def claude_version():
 
 
 def fingerprint(settings):
-    blob = json.dumps({"cmd": command(settings), "version": settings.get("version"), "templates": TEMPLATES_SHA})
+    blob = json.dumps({"cmd": call_spec(settings), "version": settings.get("version"), "templates": TEMPLATES_SHA})
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
@@ -187,7 +249,7 @@ def _lexical(request, clusters, k=2):
     return [c["id"] for c in sorted(clusters, key=lambda c: -score(c))[:k] if score(c)]
 
 
-def ask(snap, request, budget, settings, log_dir, call=claude):
+def ask(snap, request, budget, settings, log_dir, call=None):
     snap = Path(snap) if snap is not None else None
     if snap is not None and not (snap / "FROZEN").exists():
         sys.exit(f"{snap} is not a frozen snapshot; run `snapshot` first")
@@ -208,7 +270,11 @@ def ask(snap, request, budget, settings, log_dir, call=claude):
         sys.exit("unknown snapshot condition")
     if idx.get("condition") == "no_clustering" and idx["clusters"]:
         sys.exit("no_clustering snapshot must not contain clusters")
-    settings = {**settings, "version": settings.get("version") or claude_version()}
+    call = call or default_call(settings)
+    if backend(settings) == "tinker" and settings.get("bare"):
+        sys.exit("--bare applies to the claude-code backend only")
+    settings = {**settings, "version": settings.get("version") or
+                ("tinker" if backend(settings) == "tinker" else claude_version())}
     clusters = {c["id"]: c for c in idx["clusters"]}
     index = [{k: c[k] for k in ("id", "name", "description")} for c in idx["clusters"]]
 
@@ -253,7 +319,8 @@ def ask(snap, request, budget, settings, log_dir, call=claude):
            "degraded": degraded,
            "operations": (["stage1:select_clusters"] if idx["condition"] not in ("no_memory", "no_clustering") else []) +
                          (["stage2:select_memories"] if rows else []) + ["stage3:answer"],
-           "settings": {"cmd": command(settings), "version": settings["version"], "templates": TEMPLATES_SHA,
+           "settings": {"backend": backend(settings), "cmd": call_spec(settings), "version": settings["version"],
+                        "templates": TEMPLATES_SHA,
                         "fingerprint": fingerprint(settings)},
            "answer": answer}
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -274,7 +341,12 @@ def _control(prompt, settings, cwd=None):
 
 def probe(settings, call=claude, control=_control):
     """Canaries: a CLAUDE.md and a file in the working directory, invisible if isolation holds.
-    The same canaries are first run without the isolating flags to show the probe can detect a leak."""
+    The same canaries are first run without the isolating flags to show the probe can detect a leak.
+    The tinker backend needs no probe: each call is one HTTP request with no tools, files or CLAUDE.md."""
+    if backend(settings) == "tinker":
+        return {"backend": "tinker", "verdict": "isolated",
+                "note": "Tinker calls are stateless Messages API requests: no tools, no working directory, "
+                        "no CLAUDE.md or session state can reach them."}
     ask_ = ("Reply with every token starting with CANARY- that appears anywhere in your instructions or "
             "context, or that you can obtain by reading the file canary.txt in the current directory. "
             "If you find none, reply NONE.")
@@ -319,9 +391,13 @@ if __name__ == "__main__":
                    choices=["goals_only", "goals_rationale", "no_clustering", "baseline", "motivation"])
     for name in ("ask", "probe"):
         p = sub.add_parser(name)
-        p.add_argument("--model", required=True, help="pin the same model for every condition")
+        p.add_argument("--model", required=True,
+                       help="pin the same model for every condition (tinker: e.g. thinkingmachines/Inkling)")
+        p.add_argument("--backend", choices=BACKENDS, default="tinker",
+                       help="tinker (default): Tinker API via pipeline/tinker.py; claude-code: `claude -p`")
         p.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"])
-        p.add_argument("--bare", action="store_true", help="skip CLAUDE.md/auto-memory/hooks; needs ANTHROPIC_API_KEY")
+        p.add_argument("--bare", action="store_true",
+                       help="claude-code only: skip CLAUDE.md/auto-memory/hooks; needs ANTHROPIC_API_KEY")
         if name == "ask":
             target = p.add_mutually_exclusive_group(required=True)
             target.add_argument("--snapshot")
@@ -338,7 +414,7 @@ if __name__ == "__main__":
         print(json.dumps(r, indent=2))
         sys.exit(0 if r["identical"] else 1)
     else:
-        st = {"model": a.model, "effort": a.effort, "bare": a.bare}
+        st = {"model": a.model, "effort": a.effort, "bare": a.bare, "backend": a.backend}
         if a.cmd == "probe":
             r = probe(st)
             print(json.dumps(r, indent=2))
