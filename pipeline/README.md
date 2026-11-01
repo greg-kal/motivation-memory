@@ -126,7 +126,7 @@ Each condition's result records:
 - summed `usage`, `latency_s` and `request_ids`
 - `served_by`, the model on each call
 
-Usage has `input_tokens` and `output_tokens` only. Tinker does no prompt caching, so it reports no cache counts.
+Tinker reports prompt tokens in `cache_creation_input_tokens` and `cache_read_input_tokens`, and `input_tokens` is always 0. Tinker's docs say otherwise, but this was observed 2026-11-01. Logs keep all three fields, and prompt tokens are their sum.
 
 Keep logs outside every snapshot and memory directory; the server refuses a log path inside one. Logs contain participant questions and answers, so they stay off GitHub (`pipeline/logs/` is ignored).
 

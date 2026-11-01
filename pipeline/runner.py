@@ -10,7 +10,8 @@ import anthropic
 from . import retrieve, tinker
 from .conditions import BASE_SYSTEM, answer_system
 
-USAGE_KEYS = ("input_tokens", "output_tokens")
+# Tinker reports prompt tokens in the cache fields (input_tokens is 0); prompt = sum of the three input keys
+USAGE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 
 
 def _create(client, settings, **kw):

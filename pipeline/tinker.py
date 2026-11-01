@@ -6,7 +6,9 @@ The official `anthropic` SDK is pointed at Tinker's base URL with TINKER_API_KEY
 models (base names such as `thinkingmachines/Inkling`, or `tinker://...` sampler checkpoints), so the
 Claude-only features are not used:
 - no structured outputs: the JSON schema goes in the system prompt, and replies are parsed and validated here
-- no Message Batches API, no server-side refusal fallback, no prompt caching (Tinker ignores cache_control)
+- no Message Batches API, no server-side refusal fallback, no cache_control (Tinker ignores it)
+- usage: Tinker reports prompt tokens in cache_creation_input_tokens + cache_read_input_tokens, with
+  input_tokens = 0 (observed 2026-11-01), so logs keep all three input fields
 - effort is sent as output_config.effort; a model without effort support returns HTTP 400
 - replies may contain `thinking` blocks before the text; only text blocks are read
 """

@@ -35,7 +35,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / ".claude" / "skills"
-USAGE_KEYS = ("input_tokens", "output_tokens")
+# Tinker reports prompt tokens in the cache fields (input_tokens is 0); prompt = sum of the three input keys
+USAGE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 
 
 def _module(name, path):
@@ -531,6 +532,9 @@ def translate(condition, st, ext, plan):
         if c["type"] == "rationale":
             links = []
             for g in d.get("goal_ids", []):
+                if g in resolved:  # models sometimes put this batch's goal candidate key here
+                    links.append(resolved[g])
+                    continue
                 if g not in active or active[g]["type"] != "goal":
                     raise IngestError(f"{k}: goal_ids {g!r} is not an active goal memory")
                 links.append(g)

@@ -20,8 +20,9 @@ def reply(obj, stop="end_turn"):
     return NS(content=[NS(type="thinking", thinking="...", signature=""),
                        NS(type="text", text=obj if isinstance(obj, str) else json.dumps(obj))], stop_reason=stop,
               model="thinkingmachines/Inkling", _request_id="req_x",
-              usage=NS(input_tokens=100, output_tokens=20, cache_read_input_tokens=None,
-                       cache_creation_input_tokens=None))
+              # as Tinker reports it: prompt tokens in the cache fields, input_tokens = 0
+              usage=NS(input_tokens=0, output_tokens=20, cache_read_input_tokens=60,
+                       cache_creation_input_tokens=40))
 
 
 class _Stream:
@@ -174,6 +175,8 @@ class GoalsRationaleTest(Base):
         skill = (ingest.SKILLS / "memory-build/SKILL.md").read_text()
         self.assertIn(ingest._section(skill, "Extraction rules"), kw["system"])
         self.assertNotIn("fallback_ran", (self.out / "ingest/calls.jsonl").read_text())
+        u = out["usage"]
+        self.assertEqual(u["cache_creation_input_tokens"] + u["cache_read_input_tokens"], 400)  # prompt tokens kept
 
     def test_repair_loop_feeds_back_store_errors(self):
         bad = {"decisions": [{"key": k, "action": "add", "target": None, "supersedes": [], "clusters": ["c_nope"],
@@ -234,6 +237,17 @@ class GoalsRationaleTest(Base):
                 translate("goals_rationale", st, ext, p)
         ops = translate("goals_rationale", st, ext, plan())
         self.assertEqual(ops[0]["evidence"][0]["date"], "2025-01-10T10:00:00+00:00")
+        # a goal candidate's key in goal_ids (instead of goal_keys) resolves to the new goal's id
+        e = [{"conv": "conv-A", "msg": "a1", "time": "2025-01-10T10:00:00+00:00", "role": "user"}]
+        ext2 = {"candidates": [cand("c1", "goal", "x", e), {**cand("c2", "rationale", "y", e), "goal_keys": []}]}
+        dec = lambda k, **d: {"key": k, "action": "add", "target": None, "supersedes": [], "clusters": [],
+                              "goal_ids": [], "reason": "", **d}
+        ops = translate("goals_rationale", st, ext2, {"decisions": [dec("c1"), dec("c2", goal_ids=["c1"])],
+                                                      "memory_updates": [], "cluster_ops": []})
+        adds = [o for o in ops if o["op"] == "add_memory"]
+        self.assertEqual([o["type"] for o in adds], ["goal", "rationale"])
+        self.assertEqual(len(adds[1]["goal_ids"]), 1)
+        self.assertRegex(adds[1]["goal_ids"][0], r"^m_\d{4}$")  # resolved to the new goal's id, not "c1"
 
 
 class ExtractionRepairTest(Base):

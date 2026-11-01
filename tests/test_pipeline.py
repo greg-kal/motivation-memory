@@ -29,7 +29,7 @@ QUESTION = "Can you suggest a research project for me?"
 def resp(t, stop="end_turn"):
     return NS(content=[NS(type="thinking", thinking="...", signature=""), NS(type="text", text=t)],
               stop_reason=stop, model="thinkingmachines/Inkling", _request_id="req_x",
-              usage=NS(input_tokens=10, output_tokens=5))
+              usage=NS(input_tokens=0, output_tokens=5, cache_creation_input_tokens=4, cache_read_input_tokens=6))
 
 
 def stage(kw):
