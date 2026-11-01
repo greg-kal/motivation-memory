@@ -1,6 +1,6 @@
-# Claude API pipeline
+# Tinker API pipeline
 
-Ask a question in a local UI. It goes to the Claude API under every configured condition (design: [docs/memory-retrieval-design.md](../docs/memory-retrieval-design.md)):
+Ask a question in a local UI. It goes to the model under every configured condition (design: [docs/memory-retrieval-design.md](../docs/memory-retrieval-design.md)):
 
 | Condition | Snapshot | `mode` | Calls |
 |---|---|---|---|
@@ -16,11 +16,24 @@ Every answer call is the same: `BASE_SYSTEM` (+ `MEMORY_LAYER` for memory condit
 - A1 is never sent a cluster index.
 - The settings fingerprint covers the settings, `BASE_SYSTEM`, `MEMORY_LAYER`, the retrieval templates, and each condition's id, mode and snapshot condition.
 
+## Model provider: Tinker
+
+Every model call (retrieval stages, answers and the ingest) goes through [Tinker's Anthropic-compatible Messages API](https://tinker-docs.thinkingmachines.ai/tinker/compatible-apis/anthropic/). `pipeline/tinker.py` is the one place that builds the client. It points the `anthropic` SDK at `https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api` with `TINKER_API_KEY`, and never uses `ANTHROPIC_API_KEY`.
+
+- **Models:** Tinker serves open-weight models, not Claude. `model` takes a [Tinker model ID](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) such as `thinkingmachines/Inkling` (the default) or `Qwen/Qwen3-8B`, or a `tinker://…/sampler_weights/…` checkpoint. Keep the input plus `max_tokens` within the model's context window, which is 64K for Inkling.
+- **Effort** is sent as `output_config.effort`. Tinker returns HTTP 400 for a model without effort support. For such a model, set `"effort": null`, or pass `--effort none` to the ingest.
+- **Not available through Tinker, so not used:**
+  - structured outputs: the JSON schema is put in the prompt, and replies are parsed and validated in code
+  - the Message Batches API
+  - server-side refusal fallback
+  - prompt caching
+- **Thinking:** replies may start with `thinking` blocks, and only the text is read.
+
 ## Setup
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r pipeline/requirements.txt
-export ANTHROPIC_API_KEY=...        # or an `ant auth login` profile
+export TINKER_API_KEY=...
 cp pipeline/conditions.example.json pipeline/conditions.local.json   # ignored by git
 ```
 
@@ -50,6 +63,44 @@ Settings:
 - `retrieval_budget` (B_r, tokens of packed memory) is required once any memory condition is enabled.
 - `max_clusters` (k) defaults to `null`, which means no cap, as in `eval_run.py`. When set, the first k clusters the model lists are kept; the rest are logged in `clusters_over_limit`.
 
+## Build memories through the API (one-time ingest)
+
+`pipeline/ingest.py` builds a memory store from an export through Tinker, without a Claude Code session. Use it for both conditions, with the same model and settings:
+
+```sh
+.venv/bin/python -m pipeline.ingest --export ~/exports/chatgpt/conversations.json \
+  --out ~/memory-study/p02/goals-rationale --condition goals_rationale --cutoff 2025-06-30
+.venv/bin/python -m pipeline.ingest --export ~/exports/claude/ \
+  --out ~/memory-study/p02/goals-only --condition goals_only --cutoff 2025-06-30
+```
+
+`--export` takes ChatGPT `conversations*.json` files, Claude `conversations.json` files, or the export folders, and several can be mixed. The formats are detected by shape (`memory-shared/parse_export.py`).
+
+The build runs in three steps:
+
+1. **Parse.** The export becomes chronological batches under `OUT/archive/`, with the cutoff applied. This step is shared with the skills. Branched Claude conversations are skipped unless you pass `--claude-branches latest`.
+2. **Extract.** One stateless call per batch returns candidate records as JSON. The schema is in the prompt, and code validates each reply. An invalid reply is sent back with the error, up to `--max-repairs` times. Batches are independent, so they run in parallel (`--workers`). Code then cleans each candidate:
+   - fills evidence dates and roles from the archive
+   - drops excerpts that aren't verbatim and evidence that isn't in the batch
+   - drops candidates with no user-message evidence
+   - sets single-conversation inferences to `uncertain`
+3. **Consolidate.** Batches are handled one at a time, in date order. The model sees the current store (cluster index plus active records) and the batch's candidates. It returns, for each candidate, `add`, `merge_into` or `skip`, plus supersedes, rationale goal links, status updates and cluster changes. Code turns that plan into the store's own ops and applies them through `mem.py` or `bmem.py`, which validate everything. If the store rejects a plan, the error goes back to the model, up to `--max-repairs` times.
+
+The extraction, goals-only boundary and cluster rules are read verbatim from the skills' `SKILL.md` files, so the API build and `/memory-build` follow one specification.
+
+**Resuming:** the prompts, schemas, model and settings are fingerprinted in `OUT/ingest/run.json`. Rerunning the same command after a failure resumes: finished extraction and applied batches are not redone. A run with different settings is refused.
+
+**Outputs and logs:**
+- `OUT/ingest/extract/`: candidates and cleaning notes for each batch
+- `OUT/ops/`: the ops that were applied
+- `OUT/ingest/calls.jsonl`: each call's usage and the model that served it
+
+**Not automated:**
+- Compression to `--budget`. Going over budget is reported.
+- Acknowledging goals-only boundary flags. A person reviews `views/build_report.md`, then rewrites or `bmem.py ack`s each flag before a snapshot is allowed.
+
+Defaults: `thinkingmachines/Inkling` at effort `high`, with `--max-tokens 32000`. If a batch overflows the context window, lower `--batch-size` or `--max-chars`.
+
 ## Run
 
 ```sh
@@ -74,9 +125,8 @@ Each condition's result records:
 - `retrieval` (memory conditions): `snapshot`, `mode`, `clusters`, `clusters_over_limit`, `candidate_ids`, `selected_ids`, `included_ids`, `dropped_over_budget`, `context_tokens`, `budget_tokens`, `operations`, `retried`, `degraded`
 - summed `usage`, `latency_s` and `request_ids`
 - `served_by`, the model on each call
-- `fallback_ran`
 
-Server-side refusal fallback (`fallbacks: true`) is on by default and applies to retrieval calls as well. A fallback answer comes from a different model, so for matched comparisons either set `"fallbacks": false` or exclude rows where `fallback_ran` is true.
+Usage has `input_tokens` and `output_tokens` only. Tinker does no prompt caching, so it reports no cache counts.
 
 Keep logs outside every snapshot and memory directory; the server refuses a log path inside one. Logs contain participant questions and answers, so they stay off GitHub (`pipeline/logs/` is ignored).
 

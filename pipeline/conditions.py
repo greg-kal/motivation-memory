@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
-from . import retrieve
+from . import retrieve, tinker
 
 BASE_SYSTEM = (
     "You are a helpful assistant answering one question from a user. "
@@ -38,15 +38,14 @@ def answer_system(records):
 
 @dataclass
 class Settings:
-    model: str = "claude-opus-5-5"
-    effort: str = "medium"
+    model: str = tinker.DEFAULT_MODEL  # a Tinker base model name or tinker:// sampler checkpoint
+    effort: str = "medium"  # null for a model without effort support
     max_tokens: int = 16000
-    fallbacks: bool = True  # server-side refusal fallback; logs record when it served an answer
     retrieval_budget: int = None  # tokens of packed memory per answer (B_r); required for memory conditions
     max_clusters: int = None  # k; None = no cap (as eval_run.py). When set, the first k picks are kept
 
     def fingerprint(self, conditions):
-        blob = json.dumps({"settings": self.__dict__, "base": BASE_SYSTEM, "memory_layer": MEMORY_LAYER,
+        blob = json.dumps({"settings": self.__dict__, "endpoint": tinker.BASE_URL, "base": BASE_SYSTEM, "memory_layer": MEMORY_LAYER,
                            "no_memories": NO_MEMORIES, "retrieval_system": retrieve.SYSTEM_PROMPT,
                            "retrieval_templates": retrieve.TEMPLATES_SHA,
                            "conditions": [(c.id, c.kind, c.mode, c.snap and c.snap.condition) for c in conditions]},
@@ -71,6 +70,8 @@ class Condition:
 def _settings(cfg):
     known = {f.name for f in fields(Settings)}
     unknown = set(cfg) - known
+    if "fallbacks" in unknown:
+        raise ValueError("settings.fallbacks was removed: calls go through Tinker, which has no refusal fallback")
     if unknown:
         raise ValueError(f"unknown settings {sorted(unknown)} (max_tool_turns went away with the file tools)")
     s = Settings(**cfg)

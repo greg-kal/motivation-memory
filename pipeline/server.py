@@ -4,8 +4,8 @@
   python3 -m pipeline.server --config pipeline/conditions.local.json --log pipeline/logs/dev.jsonl
   python3 -m pipeline.server ... --blind      # participant sessions: hide which answer is which
 
-Listens on 127.0.0.1 only. Needs Anthropic credentials (ANTHROPIC_API_KEY or an `ant auth login`
-profile). Every question makes paid API calls: 1 for the control, 2 for a flat memory condition and 3 for a
+Listens on 127.0.0.1 only. Model calls go through Tinker (pipeline/tinker.py) and need TINKER_API_KEY.
+Every question makes paid API calls: 1 for the control, 2 for a flat memory condition and 3 for a
 clustered one (plus at most one retry per retrieval stage).
 """
 import argparse
@@ -15,7 +15,7 @@ from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import conditions
+from . import conditions, tinker
 from .router import Router, public_view
 
 UI = Path(__file__).parent / "ui" / "index.html"
@@ -73,7 +73,6 @@ def main(argv=None):
     p.add_argument("--blind", action="store_true", help="hide condition identities and diagnostics in the UI")
     p.add_argument("--port", type=int, default=8770, help="0 picks a free port")
     a = p.parse_args(argv)
-    import anthropic  # imported here so tests and --help work without the SDK
     settings, conds = conditions.load(a.config)
     log = Path(a.log).expanduser().resolve()
     for d in (log, *log.parents):
@@ -82,14 +81,14 @@ def main(argv=None):
     for c in conds:
         if c.snap and (log == c.snap.root or c.snap.root in log.parents):
             p.error(f"log must be outside the snapshot of {c.id}")
-    router = Router(anthropic.Anthropic(), settings, conds, log)
+    router = Router(tinker.make_client(), settings, conds, log)
     session = secrets.token_hex(4)
     server = ThreadingHTTPServer(("127.0.0.1", a.port),
                                  partial(Handler, router=router, blind=a.blind, session=session))
     for c in conds:
         where = f"  [{c.mode}: {c.snap.condition} {c.snap.root}]" if c.snap else ""
         print(f"  {c.id:16} {'on ' if c.enabled else 'off'}  {c.label}{where}")
-    print(f"model {settings.model}, effort {settings.effort}, retrieval budget {settings.retrieval_budget}, "
+    print(f"model {settings.model} via Tinker, effort {settings.effort}, retrieval budget {settings.retrieval_budget}, "
           f"max clusters {settings.max_clusters}, fingerprint {router.fingerprint}, session {session}")
     print(f"http://127.0.0.1:{server.server_port}  (Ctrl-C stops; log: {log})", flush=True)
     try:

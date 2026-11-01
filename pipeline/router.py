@@ -59,6 +59,6 @@ def public_view(record, blind):
         a = {"slot": r["slot"], "answer": r["answer"] or "", "error": bool(r["error"])}
         if not blind:
             a.update({k: r[k] for k in ("condition", "error", "flags", "calls", "retrieval", "usage",
-                                        "latency_s", "served_by", "fallback_ran")})
+                                        "latency_s", "served_by")})
         answers.append(a)
     return {"id": record["id"], "question": record["question"], "answers": answers}
