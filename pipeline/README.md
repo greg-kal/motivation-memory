@@ -18,7 +18,7 @@ Every answer call is the same: `BASE_SYSTEM` (+ `MEMORY_LAYER` for memory condit
 
 ## Model provider: Tinker
 
-Every model call (retrieval stages, answers and the ingest) goes through [Tinker's Anthropic-compatible Messages API](https://tinker-docs.thinkingmachines.ai/tinker/compatible-apis/anthropic/). `pipeline/tinker.py` is the one place that builds the client. It points the `anthropic` SDK at `https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api` with `TINKER_API_KEY`, and never uses `ANTHROPIC_API_KEY`.
+Every model call (retrieval stages, answers and the ingest) goes through [Tinker's Anthropic-compatible Messages API](https://tinker-docs.thinkingmachines.ai/tinker/compatible-apis/anthropic/). `pipeline/tinker.py` is the one place that builds the client. It points the `anthropic` SDK at `https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api` with `TINKER_API_KEY`, taken from the environment or the repo-root `.env` file (ignored by git). It never uses `ANTHROPIC_API_KEY`.
 
 - **Models:** Tinker serves open-weight models, not Claude. `model` takes a [Tinker model ID](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) such as `thinkingmachines/Inkling` (the default) or `Qwen/Qwen3-8B`, or a `tinker://…/sampler_weights/…` checkpoint. Keep the input plus `max_tokens` within the model's context window, which is 64K for Inkling.
 - **Effort** is sent as `output_config.effort`. Tinker returns HTTP 400 for a model without effort support. For such a model, set `"effort": null`, or pass `--effort none` to the ingest.
@@ -33,7 +33,7 @@ Every model call (retrieval stages, answers and the ingest) goes through [Tinker
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r pipeline/requirements.txt
-export TINKER_API_KEY=...
+echo 'TINKER_API_KEY=...' >> .env    # repo root, ignored by git (or export it)
 cp pipeline/conditions.example.json pipeline/conditions.local.json   # ignored by git
 ```
 

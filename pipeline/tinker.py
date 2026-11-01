@@ -12,19 +12,41 @@ Claude-only features are not used:
 """
 import json
 import os
+from pathlib import Path
 
 BASE_URL = "https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api"
 DEFAULT_MODEL = "thinkingmachines/Inkling"
 KEY_ENV = "TINKER_API_KEY"
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"  # repo root; ignored by git
+
+
+def _from_env_file(name, path=None):
+    """Read NAME=value (optionally `export NAME=value`, optionally quoted) from a .env file."""
+    path = path or ENV_FILE
+    if not path.exists():
+        return None
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        k, sep, v = line.partition("=")
+        if sep and k.strip() == name:
+            v = v.strip()
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+                v = v[1:-1]
+            return v or None
+    return None
 
 
 def make_client():
-    """An anthropic.Anthropic client that talks to Tinker. Never falls back to api.anthropic.com."""
+    """An anthropic.Anthropic client that talks to Tinker. Never falls back to api.anthropic.com.
+
+    The key comes from the TINKER_API_KEY environment variable, else from the repo's .env file."""
     import anthropic  # imported here so tests and --help work without the SDK
 
-    key = os.environ.get(KEY_ENV)
+    key = os.environ.get(KEY_ENV) or _from_env_file(KEY_ENV)
     if not key:
-        raise SystemExit(f"{KEY_ENV} is not set (get a key from the Tinker console)")
+        raise SystemExit(f"{KEY_ENV} is not set: add `{KEY_ENV}=...` to {ENV_FILE} or export it")
     return anthropic.Anthropic(base_url=BASE_URL, api_key=key)
 
 

@@ -281,8 +281,19 @@ class TinkerHelpersTest(unittest.TestCase):
             c = ingest.tinker.make_client()
         self.assertEqual(str(c.base_url).rstrip("/"), ingest.tinker.BASE_URL)
         self.assertEqual(c.api_key, "tk-test")
-        with mock.patch.dict(os.environ, {}, clear=True), self.assertRaises(SystemExit):
+        missing = self.tmp_path("none.env")
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(ingest.tinker, "ENV_FILE", missing), \
+                self.assertRaises(SystemExit):
             ingest.tinker.make_client()
+        env = self.tmp_path(".env")
+        env.write_text('# comment\nOTHER=1\nexport TINKER_API_KEY="tk-file"\n')
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(ingest.tinker, "ENV_FILE", env):
+            self.assertEqual(ingest.tinker.make_client().api_key, "tk-file")
+
+    def tmp_path(self, name):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d)
+        return d / name
 
 
 class GoalsOnlyClaudeExportTest(Base):
