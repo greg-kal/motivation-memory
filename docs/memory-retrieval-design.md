@@ -64,7 +64,7 @@ This replaced the earlier read-only file tools in `pipeline/`, which added multi
 
 1. `pipeline/conditions.py`: `memory_dir` and the file tools are replaced by `snapshot` + `mode: clustered | flat`. The mode must match the snapshot's condition. `MEMORY_LAYER` and the retrieval templates are in the fingerprint.
 2. `pipeline/retrieve.py` runs stages 1–2 and code packing. Templates, the token estimator and the parse fallbacks are imported from `baseline-shared/eval_run.py`, not copied. Stage 3 is the shared answer call.
-3. `pipeline/runner.py`: memory conditions run retrieval, then one tool-free answer call.
+3. `pipeline/runner.py`: memory conditions run retrieval, then one tool-free answer call. All model calls (retrieval, answers, ingest) go through Tinker's Anthropic-compatible API (`pipeline/tinker.py`).
 4. Snapshots: E = `goals_rationale`, A1 = `no_clustering`, A2 = `goals_only`. Loading refuses an A1 whose records differ from E's.
 5. `tests/test_pipeline.py` checks that:
    - the answer calls differ only by the memory layer
@@ -79,6 +79,7 @@ This replaced the earlier read-only file tools in `pipeline/`, which added multi
 
 - Retrieval budget `B_r` and cluster count `k`. Currently `retrieval_budget` is a placeholder of 2000 in the example config. `max_clusters` is `null` (no cap, as in `eval_run.py`). Stage 1's shared template doesn't ask for a ranked list, so if `k` is set, "first k listed" is an arbitrary cut.
 - The persistent-memory budget, matched between E and A2.
+- **The model on Tinker.** `thinkingmachines/Inkling` (64K context) is a placeholder default. The same model should build both stores and answer in every condition. Check that the chosen model supports `effort`, and that its context fits the largest ingest batch plus `max_tokens`.
 - The exact wording of the memory layer.
 - Whether ties are allowed in the ranking.
 - **Rationale–goal linking at retrieval.** Rationales carry `goal_ids`, and the selector sees them, but nothing forces a selected rationale's goal into the context. Today the two are ranked and packed independently. A rationale can arrive without the goal it explains, and the layer then shows an ID the answering model cannot resolve. The options are:

@@ -24,7 +24,7 @@ python3 S/eval_run.py snapshot --memory MEM --condition goals_only --out SNAP
 python3 S/eval_run.py ask --snapshot SNAP --prompt "..." --budget BUDGET --model MODEL --log LOGDIR
 ```
 
-The snapshot holds only the test-time projection of active records and the active cluster index (no evidence, excerpts, archive, revisions, logs). It is marked `FROZEN`, so every write fails. Each `ask` runs three fresh tool-less `claude -p` processes in empty temp directories and prints only the answer; selected IDs, context size, operations and settings go to `LOGDIR/goals_only.jsonl`. See `docs/goals-only-condition.md` for the full isolation procedure.
+The snapshot holds only the test-time projection of active records and the active cluster index (no evidence, excerpts, archive, revisions, logs). It is marked `FROZEN`, so every write fails. Each `ask` makes three stateless, tool-less model calls and prints only the answer. They go through Tinker by default; `--backend claude-code` uses fresh `claude -p` processes in empty temp directories instead. selected IDs, context size, operations and settings go to `LOGDIR/goals_only.jsonl`. See `docs/goals-only-condition.md` for the full isolation procedure.
 
 ## Retrieval (live)
 

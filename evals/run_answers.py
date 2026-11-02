@@ -55,6 +55,8 @@ def main():
     p.add_argument('--budget',type=int,required=True)
     p.add_argument('--log',required=True,help='New empty log directory, outside memory stores')
     p.add_argument('--effort',choices=['low','medium','high','xhigh','max'])
+    p.add_argument('--backend',choices=['tinker','claude-code'],default='tinker',
+                   help='tinker (default): Tinker API via pipeline/tinker.py; claude-code: claude -p')
     a=p.parse_args()
     goals_only,goals_rationale=snapshot_args(a,p)
     try: rows=questions(a.cases)
@@ -73,7 +75,7 @@ def main():
     for r in rows:
         for condition,snapshot in conditions:
             cmd=[sys.executable,str(runner),'ask','--prompt',r['question'],'--model',a.model,
-                 '--budget',str(a.budget),'--log',str(log)]
+                 '--budget',str(a.budget),'--log',str(log),'--backend',a.backend]
             if snapshot is not None: cmd+=['--snapshot',str(Path(snapshot).expanduser())]
             else: cmd+=['--no-memory']
             if a.effort: cmd+=['--effort',a.effort]

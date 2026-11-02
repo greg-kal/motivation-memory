@@ -1,4 +1,4 @@
-"""Answer one question under one condition through the Claude API.
+"""Answer one question under one condition through the Tinker API (pipeline/tinker.py).
 
 Memory conditions run retrieval first (stateless calls with retrieve.SYSTEM_PROMPT), then every
 condition makes exactly one tool-free answer call: system = BASE_SYSTEM (+ MEMORY_LAYER), user = question.
@@ -7,32 +7,26 @@ import time
 
 import anthropic
 
-from . import retrieve
+from . import retrieve, tinker
 from .conditions import BASE_SYSTEM, answer_system
 
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
-USAGE_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens")
+# Tinker reports prompt tokens in the cache fields (input_tokens is 0); prompt = sum of the three input keys
+USAGE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 
 
 def _create(client, settings, **kw):
-    kw.update(model=settings.model, max_tokens=settings.max_tokens, output_config={"effort": settings.effort})
-    if settings.fallbacks:
-        return client.beta.messages.create(betas=[FALLBACK_BETA], fallbacks="default", **kw)
+    kw.update(model=settings.model, max_tokens=settings.max_tokens)
+    if settings.effort is not None:
+        kw["output_config"] = {"effort": settings.effort}
     return client.messages.create(**kw)
 
 
-def _fallback_ran(resp):
-    its = getattr(getattr(resp, "usage", None), "iterations", None) or []
-    return any(getattr(i, "type", None) == "fallback_message" for i in its)
-
-
-def _text(resp):
-    return "".join(b.text for b in resp.content if b.type == "text").strip()
+_text = tinker.text_of
 
 
 def run(client, settings, cond, question):
     """Returns a log-ready dict. API failures are recorded, not raised, so other conditions still finish."""
-    out = {"condition": cond.id, "answer": "", "stop_reason": None, "served_by": [], "fallback_ran": False,
+    out = {"condition": cond.id, "answer": "", "stop_reason": None, "served_by": [],
            "calls": [], "usage": dict.fromkeys(USAGE_KEYS, 0), "request_ids": [], "retrieval": None,
            "error": None, "flags": []}
 
@@ -43,7 +37,6 @@ def run(client, settings, cond, question):
             out["usage"][k] += usage[k]
         out["request_ids"].append(getattr(resp, "_request_id", None))
         out["served_by"].append(getattr(resp, "model", None))
-        out["fallback_ran"] |= _fallback_ran(resp)
         out["calls"].append({"stage": stage, "stop_reason": resp.stop_reason, "usage": usage})
         return resp
 

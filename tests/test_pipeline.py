@@ -27,8 +27,9 @@ QUESTION = "Can you suggest a research project for me?"
 
 
 def resp(t, stop="end_turn"):
-    return NS(content=[NS(type="text", text=t)], stop_reason=stop, model="claude-opus-5-5", _request_id="req_x",
-              usage=NS(input_tokens=10, output_tokens=5, cache_read_input_tokens=0, iterations=None))
+    return NS(content=[NS(type="thinking", thinking="...", signature=""), NS(type="text", text=t)],
+              stop_reason=stop, model="thinkingmachines/Inkling", _request_id="req_x",
+              usage=NS(input_tokens=0, output_tokens=5, cache_creation_input_tokens=4, cache_read_input_tokens=6))
 
 
 def stage(kw):
@@ -43,8 +44,7 @@ class FakeClient:
         self.stage1 = stage1 or (lambda kw: resp('{"clusters": ["c_research_career"]}'))
         self.stage2 = stage2 or self._all_candidates
         self.answer = answer or (lambda kw: resp("an answer"))
-        self.messages = NS(create=self._create)
-        self.beta = NS(messages=NS(create=self._create))
+        self.messages = NS(create=self._create)  # Tinker: no beta namespace
 
     @staticmethod
     def _all_candidates(kw):
@@ -109,6 +109,8 @@ class ConfigTest(Fixture):
             self.config([{"id": "b", "kind": "control"}, {"id": "x", "memory_dir": "mem", "mode": "flat"}])
         with self.assertRaisesRegex(ValueError, "unknown settings"):
             self.config(max_tool_turns=3)
+        with self.assertRaisesRegex(ValueError, "fallbacks was removed"):
+            self.config(fallbacks=True)
         with self.assertRaisesRegex(ValueError, "not a frozen snapshot"):
             self.config([{"id": "b", "kind": "control"},
                          {"id": "e", "mode": "clustered", "snapshot": "../../examples/synthetic/memory"}])
@@ -226,6 +228,9 @@ class RunnerTest(Fixture):
         self.assertEqual(base["messages"], [{"role": "user", "content": QUESTION}])
         self.assertNotIn("tools", base)
         self.assertEqual(answer_calls["no_memory"]["system"], BASE_SYSTEM)
+        self.assertEqual(base["model"], "thinkingmachines/Inkling")
+        self.assertEqual(base["output_config"], {"effort": "medium"})  # effort only; no betas/fallbacks
+        self.assertFalse({"betas", "fallbacks"} & set(base))
         prefix, suffix = MEMORY_LAYER.split("{memory}")
         for cid in ("goals_rationale", "no_clustering", "goals_only"):
             kw = answer_calls[cid]

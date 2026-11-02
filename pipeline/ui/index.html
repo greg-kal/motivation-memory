@@ -37,7 +37,7 @@ function render(rec){
   card.append(el('div','answer'+(a.error&&!a.answer?' err':''),a.answer||(a.error?'This answer failed to generate.':'(empty)')));
   if(!cfg.blind){const d=el('details','meta');
    const rt=a.retrieval;d.append(el('summary',null,`${a.calls.length} calls · `+(rt?`${rt.included_ids.length} memories, ${rt.context_tokens}/${rt.budget_tokens} tokens · `:'')+`${a.usage.input_tokens}+${a.usage.output_tokens} tokens · ${a.latency_s}s`+(a.flags.length?' · '+a.flags.join(', '):'')));
-   d.append(el('pre',null,JSON.stringify({error:a.error,served_by:a.served_by,fallback_ran:a.fallback_ran,calls:a.calls,retrieval:rt},null,1)));card.append(d)}
+   d.append(el('pre',null,JSON.stringify({error:a.error,served_by:a.served_by,calls:a.calls,retrieval:rt},null,1)));card.append(d)}
   grid.append(card)}
  turn.append(grid);$('turns').prepend(turn)}
 $('ask').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('send').disabled=true;status('Generating answers… this can take a minute.');
