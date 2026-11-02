@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory comparison</title>
+<style>
+:root{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202123;background:#fff;line-height:1.65;font-size:15px}*{box-sizing:border-box}body{margin:0}
+header{height:64px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;color:#5d5d5d}header strong{font-size:18px;font-weight:600}header span{font-size:12px;color:#999}
+main{max-width:1200px;margin:16px auto 48px;padding:0 28px}
+form{display:flex;gap:10px;align-items:flex-end;margin-bottom:28px}textarea{flex:1;font:inherit;resize:vertical;min-height:52px;padding:13px 18px;border:1px solid #dedede;border-radius:24px}
+button{font:inherit;font-size:14px;border:1px solid #202123;border-radius:24px;padding:11px 20px;cursor:pointer;background:#202123;color:#fff}button:disabled{opacity:.35;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid #777;outline-offset:3px}
+#status{font-size:13px;color:#777;margin:-14px 0 20px}#status.error{color:#b03b32}
+.turn{margin-bottom:44px}.question{margin:0 0 18px auto;padding:12px 20px;max-width:75%;width:fit-content;background:#f4f4f4;border-radius:22px;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));border:1px solid #e5e5e5;border-radius:16px;overflow:hidden}
+.card{padding:20px 22px 26px;min-width:0;border-right:1px solid #e5e5e5;border-bottom:1px solid #e5e5e5;margin:0 -1px -1px 0}
+.letter{color:#777;font-size:13px;font-weight:500;margin-bottom:12px}.answer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75}
+.meta{margin-top:14px;font-size:12px;color:#888}.meta summary{cursor:pointer}.meta pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+.err{color:#b03b32}
+@media(max-width:650px){header{padding:0 16px}main{padding:0 16px}form{flex-direction:column;align-items:stretch}.question{max-width:90%}}
+</style>
+<header><strong>Memory comparison</strong><span id="mode"></span></header>
+<main>
+<form id="ask"><textarea id="q" placeholder="Ask a question" aria-label="Question" required></textarea><button id="send">Ask</button></form>
+<div id="status" role="status" aria-live="polite"></div>
+<section id="turns"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let cfg={blind:true,answers:0};
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function status(t,error=false){$('status').textContent=t;$('status').className=error?'error':''}
+fetch('/api/config').then(r=>r.json()).then(c=>{cfg=c;$('mode').textContent=c.blind?`${c.answers} answers per question`:
+ `${c.model} · ${c.conditions.filter(x=>x.enabled).map(x=>x.label).join(' · ')}`});
+function render(rec){
+ const turn=el('div','turn');turn.append(el('div','question',rec.question));const grid=el('div','grid');
+ for(const a of rec.answers){const card=el('article','card');
+  card.append(el('div','letter',cfg.blind?`Answer ${a.slot}`:`Answer ${a.slot} · ${a.condition}`));
+  card.append(el('div','answer'+(a.error&&!a.answer?' err':''),a.answer||(a.error?'This answer failed to generate.':'(empty)')));
+  if(!cfg.blind){const d=el('details','meta');
+   const rt=a.retrieval;d.append(el('summary',null,`${a.calls.length} calls · `+(rt?`${rt.included_ids.length} memories, ${rt.context_tokens}/${rt.budget_tokens} tokens · `:'')+`${a.usage.input_tokens}+${a.usage.output_tokens} tokens · ${a.latency_s}s`+(a.flags.length?' · '+a.flags.join(', '):'')));
+   d.append(el('pre',null,JSON.stringify({error:a.error,served_by:a.served_by,calls:a.calls,retrieval:rt},null,1)));card.append(d)}
+  grid.append(card)}
+ turn.append(grid);$('turns').prepend(turn)}
+$('ask').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('send').disabled=true;status('Generating answers… this can take a minute.');
+ try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+  const body=await r.json();if(!r.ok)throw Error(body.error||'Request failed');render(body);$('q').value='';status('')}
+ catch(err){status(err.message,true)}finally{$('send').disabled=false}};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('ask').requestSubmit()});
+</script>
+</html>

@@ -1,0 +1,15 @@
+{
+  "settings": {
+    "model": "thinkingmachines/Inkling",
+    "effort": "medium",
+    "max_tokens": 16000,
+    "retrieval_budget": 2000,
+    "max_clusters": null
+  },
+  "conditions": [
+    {"id": "no_memory", "kind": "control", "label": "B: model only (no memory)"},
+    {"id": "goals_rationale", "label": "E: goal understanding, clustered", "mode": "clustered", "snapshot": null},
+    {"id": "no_clustering", "label": "A1: no clustering", "mode": "flat", "snapshot": null},
+    {"id": "goals_only", "label": "A2: goals only, clustered", "mode": "clustered", "snapshot": null}
+  ]
+}

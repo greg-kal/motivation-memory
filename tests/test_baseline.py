@@ -628,3 +628,58 @@ class TestExample(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTinkerBackend(unittest.TestCase):
+    """eval_run.py's default CLI backend: stateless calls through pipeline/tinker.py."""
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(self._cleanup)
+        self.requests = []
+        from types import SimpleNamespace as NS
+
+        def create(**kw):
+            self.requests.append(kw)
+            user = kw["messages"][0]["content"]
+            text = ('{"clusters": ["c_research_career"]}' if "Step 1 of 3" in user else
+                    '{"memory_ids": []}' if "Step 2 of 3" in user else "an answer")
+            return NS(content=[NS(type="thinking", thinking="..."), NS(type="text", text=text)],
+                      stop_reason="end_turn")
+        beval._TINKER_CLIENT[:] = [NS(messages=NS(create=create))]
+        self.addCleanup(beval._TINKER_CLIENT.clear)
+
+    def _cleanup(self):  # snapshots are read-only
+        for q in [self.tmp, *self.tmp.rglob("*")]:
+            if q.is_dir():
+                q.chmod(0o700)
+        shutil.rmtree(self.tmp, True)
+
+    def test_ask_routes_to_tinker_and_logs_backend(self):
+        try:
+            import anthropic  # noqa: F401
+        except ImportError:
+            self.skipTest("anthropic SDK not installed")
+        snap = beval.snapshot(GOALS_RATIONALE_EXAMPLE, "goals_rationale", self.tmp / "snap")
+        st = {"model": "thinkingmachines/Inkling", "effort": "medium", "backend": "tinker"}
+        answer, row = beval.ask(snap, "Should I do a PhD?", 2000, st, self.tmp / "logs")
+        self.assertEqual(answer, "an answer")  # thinking blocks are dropped
+        self.assertEqual(len(self.requests), 3)
+        for kw in self.requests:
+            self.assertEqual((kw["model"], kw["system"], kw["output_config"]),
+                             ("thinkingmachines/Inkling", beval.SYSTEM_PROMPT, {"effort": "medium"}))
+            self.assertNotIn("tools", kw)
+        self.assertEqual(row["settings"]["backend"], "tinker")
+        self.assertEqual(row["settings"]["cmd"]["endpoint"], beval._tinker_module().BASE_URL)
+        # backends never share a fingerprint, so check-settings catches a mixed run
+        cc = beval.fingerprint({**st, "backend": "claude-code", "version": "tinker"})
+        self.assertNotEqual(row["settings"]["fingerprint"], cc)
+
+    def test_bare_probe_and_cli_defaults(self):
+        with self.assertRaises(SystemExit):
+            beval.ask(None, "q", 2000, {"model": "m", "backend": "tinker", "bare": True}, self.tmp / "logs")
+        self.assertEqual(beval.probe({"model": "m", "backend": "tinker"})["verdict"], "isolated")
+        with self.assertRaises(SystemExit):
+            beval.backend({"backend": "nope"})
+        src = (SKILLS / "baseline-shared" / "eval_run.py").read_text()
+        self.assertIn('choices=BACKENDS, default="tinker"', src)
+        self.assertIn("'--backend',a.backend", (ROOT / "evals" / "run_answers.py").read_text())

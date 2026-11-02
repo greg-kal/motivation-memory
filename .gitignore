@@ -6,3 +6,9 @@ evals/review/reviews/
 
 # Personal Claude Code settings.
 .claude/settings.local.json
+
+# API pipeline: local venv, secrets, private config and logs
+.env
+.venv/
+pipeline/conditions.local.json
+pipeline/logs/

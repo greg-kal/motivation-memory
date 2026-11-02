@@ -172,12 +172,11 @@ After review, create `evals/private/p02/labels/cases.final.json` containing only
 
 ### 4. Agree on settings, then generate answers
 
-The current runner uses Claude Code for every condition, including no memory. Other providers/open-weight models require a runner adapter. Pin the same answer model, retrieval budget, prompts and model flags across conditions. Persistent-memory budgets must also be matched separately. The repo uses an approximate chars/4 token estimator; memory counts alone are not an efficiency measure.
+The runner sends every condition's calls, including no memory, to Tinker by default (`--backend tinker`, via `pipeline/tinker.py`). This needs `TINKER_API_KEY` in the environment or the repo-root `.env`, and the `.venv` from `pipeline/requirements.txt`. `--backend claude-code` keeps the older `claude -p` path. Pin the same backend, answer model, retrieval budget, prompts and model flags across conditions. Persistent-memory budgets must also be matched separately. The repo uses an approximate chars/4 token estimator; memory counts alone are not an efficiency measure.
 
 Probe isolation, then freeze both stores:
 
 ```sh
-python3 .claude/skills/baseline-shared/eval_run.py probe --model YOUR_MODEL_ID
 python3 .claude/skills/baseline-shared/eval_run.py snapshot \
   --memory ~/memory-study/p02/goals-only --condition goals_only \
   --out evals/private/p02/snapshots/goals_only
@@ -189,18 +188,18 @@ python3 .claude/skills/baseline-shared/eval_run.py snapshot \
   --out evals/private/p02/snapshots/no_clustering
 ```
 
-The probe must report isolated; investigate otherwise. Snapshot destinations must be empty. Use the **same condition-agnostic runner** for both; do not compare the older `memory-shared/eval_run.py` output against this one.
+Snapshot destinations must be empty. On the `claude-code` backend only, first run `eval_run.py probe --backend claude-code --model YOUR_MODEL_ID`; it must report isolated. Tinker calls are stateless API requests with no tools or files, so they need no probe. Use the **same condition-agnostic runner** for both; do not compare the older `memory-shared/eval_run.py` output against this one.
 
 Run all finalized questions (800 is an example retrieval budget, not a study decision):
 
 ```sh
-python3 evals/run_answers.py \
+.venv/bin/python evals/run_answers.py \
   --cases evals/private/p02/labels/cases.final.json \
   --goals-only-snapshot evals/private/p02/snapshots/goals_only \
   --goals-rationale-snapshot evals/private/p02/snapshots/goals_rationale \
   --no-clustering-snapshot evals/private/p02/snapshots/no_clustering \
   --include-no-memory \
-  --model YOUR_MODEL_ID --budget 800 \
+  --model thinkingmachines/Inkling --budget 800 \
   --log evals/private/p02/logs/run01
 python3 .claude/skills/baseline-shared/eval_run.py check-settings \
   evals/private/p02/logs/run01/*.jsonl

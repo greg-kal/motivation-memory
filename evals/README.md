@@ -6,7 +6,7 @@ Start with the [repo-wide setup and walkthrough](../README.md). It covers clonin
 
 - `init_participant.py`: creates an ignored private workspace and audits completed stores; no model calls.
 - `question_bank.draft.json` / `.md`: twelve fixed goal-understanding questions, twelve history-grounded patterns, and twelve fixed controls; not validated participant questions.
-- `run_answers.py`: runs approved cases through the two memory snapshots, optionally adding no-memory and no-clustering answers. Requires Claude authentication and an explicit model/budget; makes provider calls.
+- `run_answers.py`: runs approved cases through the two memory snapshots, optionally adding no-memory and no-clustering answers. Calls go to Tinker by default (`--backend tinker`; needs `TINKER_API_KEY` and `.venv/bin/python`). `--backend claude-code` uses Claude Code instead. Needs an explicit model and budget, and makes paid provider calls.
 - `prepare_review.py`: checks paired logs and randomizes cases/A-B positions; writes a blinded review and separate researcher key.
 - `serve_review.py`: opens the local interface, optionally loading one review. Uses only a temporary static directory and loopback networking; no raw-memory ingestion or model calls.
 - `draft_protocol.md`: planned study/analysis, not completed evidence or analysis software.
