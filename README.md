@@ -9,7 +9,7 @@ The current memory builds are:
 - **Goal-understanding (`goals_rationale`):** goals, goal rationales, preferences, constraints, events and facts in overlapping goal-centered clusters.
 - **Goals-only (`goals_only`):** the same goal-aware personalization without goal rationales.
 
-The shared answer runner also supports **no memory** (an empty personal context with the same Claude model) and **no clustering** (the goal-understanding store's same records, selected without a cluster index). `goals_only` versus `goals_rationale` tests rationale retention; it does not test whether a dedicated category or architecture beats an ordinary memory system allowed to retain the same information. See the [goals-only design](docs/goals-only-condition.md).
+The shared answer runner also supports **no memory** (an empty personal context with the same pinned model) and **no clustering** (the goal-understanding store's same records, selected without a cluster index). `goals_only` versus `goals_rationale` can isolate rationale retention only with the derived matched A2 snapshot; the independently extracted goals-only build is non-matched. See the [goals-only design](docs/goals-only-condition.md).
 
 ## What this measures and what it does not
 
@@ -172,7 +172,7 @@ After review, create `evals/private/p02/labels/cases.final.json` containing only
 
 ### 4. Agree on settings, then generate answers
 
-The runner sends every condition's calls, including no memory, to Tinker by default (`--backend tinker`, via `pipeline/tinker.py`). This needs `TINKER_API_KEY` in the environment or the repo-root `.env`, and the `.venv` from `pipeline/requirements.txt`. `--backend claude-code` keeps the older `claude -p` path. Pin the same backend, answer model, retrieval budget, prompts and model flags across conditions. Persistent-memory budgets must also be matched separately. The repo uses an approximate chars/4 token estimator; memory counts alone are not an efficiency measure.
+The runner sends every condition's calls through `pipeline/tinker.py` by default (`--backend tinker`): `MODEL_PROVIDER=tinker` uses `TINKER_API_KEY`; `MODEL_PROVIDER=anthropic` uses `ANTHROPIC_API_KEY`. `--backend claude-code` keeps the older `claude -p` path. Pin the same provider, answer model, retrieval budget, prompts and model flags across conditions. The same model builds, retrieves and answers, a limitation. Persistent-memory budgets must also be matched separately. The repo uses an approximate chars/4 token estimator; memory counts alone are not an efficiency measure.
 
 Probe isolation, then freeze both stores:
 

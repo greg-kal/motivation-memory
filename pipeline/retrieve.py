@@ -68,7 +68,7 @@ def _select(call, stage, prompt, key):
     return None, tries
 
 
-def retrieve(call, snap, mode, question, budget, max_clusters=None):
+def retrieve(call, snap, mode, question, budget, max_clusters=None, context_mode="ranked"):
     """`call(stage, prompt) -> text` makes one stateless model call with SYSTEM_PROMPT. Returns (records, log)."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
@@ -115,7 +115,8 @@ def retrieve(call, snap, mode, question, budget, max_clusters=None):
     log["selected_ids"] = ranked
 
     ctx = []
-    for m in ranked:  # the budget is enforced here, by code, whatever the selector returned
+    packing = ranked + ([m for m in cand if m not in ranked] if context_mode == "fill_budget" else [])
+    for m in packing:  # the budget is enforced here, by code, whatever the selector returned
         if tok(ctx + [mem[m]]) <= budget:
             ctx.append(mem[m])
             log["included_ids"].append(m)

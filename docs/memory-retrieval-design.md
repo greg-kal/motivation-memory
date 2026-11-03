@@ -9,7 +9,7 @@ Status: implemented in `pipeline/` (see [pipeline/README.md](../pipeline/README.
 | B | **No memory**: existing model via API | none | base prompt + question |
 | E | **Ours**: goal-understanding (`goals_rationale`), clustered | goals-rationale build | base prompt + **memory layer** + question |
 | A1 | **Ablation: no clustering** | E's records, cluster index removed | base prompt + memory layer + question |
-| A2 | **Ablation: goals-only** (`goals_only`, no rationales; hierarchical, built) | goals-only build | base prompt + memory layer + question |
+| A2 | **Ablation: goals-only** (`goals_only`, no rationales) | derived frozen projection of E | base prompt + memory layer + question |
 
 Contrasts: **E vs B** (does fetching memory help?), **E vs A2** (do goal rationales help?), **E vs A1** (does clustering help retrieval?).
 All four conditions use the same model, settings, base prompt and question wording.
@@ -24,7 +24,7 @@ All four conditions use the same model, settings, base prompt and question wordi
   
   A rationale states *why* something matters to the user and is never invented. If it is inferred from a single conversation, its status is `uncertain`. Records go into overlapping, goal-centered clusters, plus `general`. Records are built chronologically up to a cutoff. A frozen snapshot exposes only `id, content, type, scope, support, status, valid_from, valid_until`, plus `goal_ids` on rationales, and the cluster index.
 - **A1:** E's snapshot with the cluster index deleted. The records are identical, so only how records are found changes.
-- **A2:** a separate build with the same export, cutoff, build model and memory budget. There is no rationale type, and clauses explaining *why* a goal matters are removed and flagged. It is clustered the same way as E, and the same budget is filled without rationales.
+- **A2:** for the matched comparison, E's projected records minus rationales and its index minus removed IDs and empty clusters. Other projected records remain identical. The independent goals-only build is non-matched and exploratory. A human must inspect reason-like language remaining in non-rationale records.
 
 ## Retrieval (makes ours = no memory + one system-prompt layer)
 

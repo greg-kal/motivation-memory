@@ -1,4 +1,4 @@
-# Tinker API pipeline
+# Configurable model API pipeline
 
 Ask a question in a local UI. It goes to the model under every configured condition (design: [docs/memory-retrieval-design.md](../docs/memory-retrieval-design.md)):
 
@@ -16,9 +16,9 @@ Every answer call is the same: `BASE_SYSTEM` (+ `MEMORY_LAYER` for memory condit
 - A1 is never sent a cluster index.
 - The settings fingerprint covers the settings, `BASE_SYSTEM`, `MEMORY_LAYER`, the retrieval templates, and each condition's id, mode and snapshot condition.
 
-## Model provider: Tinker
+## Model provider
 
-Every model call (retrieval stages, answers and the ingest) goes through [Tinker's Anthropic-compatible Messages API](https://tinker-docs.thinkingmachines.ai/tinker/compatible-apis/anthropic/). `pipeline/tinker.py` is the one place that builds the client. It points the `anthropic` SDK at `https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api` with `TINKER_API_KEY`, taken from the environment or the repo-root `.env` file (ignored by git). It never uses `ANTHROPIC_API_KEY`.
+Every model call (retrieval stages, answers and ingest) goes through `pipeline/tinker.py`. `MODEL_PROVIDER=tinker` (default) uses Tinker's Anthropic-compatible endpoint and `TINKER_API_KEY`; `MODEL_PROVIDER=anthropic` uses Anthropic's endpoint and `ANTHROPIC_API_KEY`. The same model builds, retrieves and answers, limiting independent validation.
 
 - **Models:** Tinker serves open-weight models, not Claude. `model` takes a [Tinker model ID](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) such as `thinkingmachines/Inkling` (the default) or `Qwen/Qwen3-8B`, or a `tinker://…/sampler_weights/…` checkpoint. Keep the input plus `max_tokens` within the model's context window, which is 64K for Inkling.
 - **Effort** is sent as `output_config.effort`. Tinker returns HTTP 400 for a model without effort support. For such a model, set `"effort": null`, or pass `--effort none` to the ingest.
@@ -73,6 +73,11 @@ Loading refuses these:
 Settings:
 - `retrieval_budget` (B_r, tokens of packed memory) is required once any memory condition is enabled.
 - `max_clusters` (k) defaults to `null`, which means no cap, as in `eval_run.py`. When set, the first k clusters the model lists are kept; the rest are logged in `clusters_over_limit`.
+- `context_mode` defaults to `"ranked"`. Optional `"fill_budget"` packs ranked records, then considers remaining candidates in index order while they fit. It changes the settings fingerprint. Whole records mean equal context lengths are not guaranteed.
+
+Offline controls: `python3 -m pipeline.offline derive --source E_STORE --out A2_SNAPSHOT` makes a matched projected A2 snapshot; `python3 -m pipeline.offline audit --e E_STORE --a2 A2_STORE --out LEAKS.csv` lists broad reason-language hits for human labeling; `python3 -m pipeline.offline checklist --source E_STORE --sample 20 --out CHECKLIST.md` prints rationale evidence and a seeded sample of other records. Keep report paths outside Git. The independent A2 build remains a non-matched comparison.
+
+`python3 -m pipeline.report LOG.jsonl` reports context tokens, included records and rationales, degraded count, and linked goal pairs. `python3 -m pipeline.repeat --config CONFIG --questions QUESTIONS.json --n 3 --log NEW.jsonl --yes` measures per-condition spread. It prints a prompt-token estimate and refuses paid calls without `--yes` (~53k prompt tokens per question per repeat across four conditions).
 
 ## Build memories through the API (one-time ingest)
 

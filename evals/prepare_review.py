@@ -34,7 +34,12 @@ def prepare(cases, left, right, reviewer, rng=None):
         for row in rows:
             prompt = row['request']
             if prompt in result:
-                raise ValueError('Duplicate request in logs; use one run per request per bundle')
+                if not result[prompt].get('degraded') or result[prompt].get('_retried'):
+                    raise ValueError('Duplicate request in logs; use one run per request per bundle')
+                if result[prompt]['settings']['fingerprint'] != row['settings']['fingerprint']:
+                    raise ValueError('Retry settings mismatch')
+                row = dict(row)
+                row['_retried'] = True
             result[prompt] = row
         return result
     sides = [index(left), index(right)]
@@ -56,6 +61,8 @@ def prepare(cases, left, right, reviewer, rng=None):
             raise ValueError('Expected two different conditions')
         if any(row.get('parse_errors') for row in rows):
             raise ValueError('Retrieval parse error for ' + cid)
+        if any(row.get('degraded') for row in rows):
+            raise ValueError('Degraded retrieval for ' + cid + '; exclude and rerun once')
         if any(not isinstance(row.get('answer'), str) or not row['answer'].strip() for row in rows):
             raise ValueError('Missing answer for ' + cid)
         rng.shuffle(rows)

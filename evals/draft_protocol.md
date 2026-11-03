@@ -4,14 +4,14 @@ Status: draft, not preregistered. Freeze the question manifest, model and settin
 
 ## What the conditions test
 
-Use the same pinned Claude Code model for each answer:
+Use the same pinned provider and model for each answer (`MODEL_PROVIDER=tinker|anthropic` through `pipeline/tinker.py`; the CLI also offers the legacy `claude-code` backend):
 
 1. `no_memory`: the request with an empty personal-memory context.
 2. `goals_only`: goals, preferences, constraints, experiences, and facts in goal-centered clusters, with goal rationales removed.
 3. `goals_rationale`: the goal-understanding store, including evidence-grounded goals and goal rationales, in goal-centered clusters.
 4. `no_clustering`: the goal-understanding store's identical projected records, with no cluster index or cluster-selection call.
 
-The first contrast asks whether fetched personal history improves answers over a model without memory. `goals_only` versus `goals_rationale` tests **rationale retention**. It does not test whether a dedicated rationale category or this architecture beats an ordinary memory allowed to retain the same information. `goals_rationale` versus `no_clustering` tests clustering, although `no_clustering` exposes all active records to the record selector and uses one fewer model call; report record candidate counts and call costs.
+The first contrast asks whether fetched personal history improves answers over a model without memory. `goals_only` versus `goals_rationale` tests rationale retention only when A2 is derived from E's same records. The independently extracted goals-only store is non-matched and exploratory. `goals_rationale` versus `no_clustering` tests clustering, although `no_clustering` exposes all active records to the record selector and uses one fewer model call; report record candidate counts and call costs.
 
 ## Question manifest
 
@@ -29,7 +29,9 @@ For held-out temporal evaluation, rebuild both memory stores from the same earli
 
 Match the selected export, cutoff, branch policy, build model/settings, persistent-memory target, answer model/settings, retrieval budget, and question wording across conditions. Audit actual store sizes and input coverage. The `no_clustering` snapshot is derived from the same goal-understanding store, so its records match exactly. `no_memory` has no store.
 
-Use `baseline-shared/eval_run.py` for every condition. Probe isolation on the study machine. The runner makes one Claude call for no memory, two for no clustering (select records, answer), and three for each clustered condition (select clusters, select records, answer). It enforces a retrieval budget on assembled context and records settings and candidate IDs. Token estimates use compact JSON characters divided by four, not the model tokenizer. Report actual context size, memory/index/archive size, model calls, failures, latency and cost when available. Technical retries need the same rule for every condition; never selectively retry a poor answer.
+Use `baseline-shared/eval_run.py` for CLI evaluation or the API Router with the same frozen snapshots. Probe isolation only for the legacy Claude Code backend. The runner makes one model call for no memory, two for no clustering (select records, answer), and three for each clustered condition (select clusters, select records, answer). It enforces a retrieval budget on assembled context and records settings and candidate IDs. Token estimates use compact JSON characters divided by four, not the model tokenizer. Report actual context size, memory/index/archive size, model calls, failures, latency and cost when available. One model builds memory, retrieves it, and answers, limiting stage independence.
+
+Any answer marked `retrieval_degraded` (CLI: nonempty `degraded`) is excluded from preference scoring. Rerun that question once under identical settings and keep both rows in the log. If the rerun is also degraded, exclude it too; do not rerun again. `evals/run_answers.py` and the API Router implement this rule. `evals/prepare_review.py` refuses degraded CLI rows; use a clean rerun for review. Never selectively retry a poor answer.
 
 ## Review and scoring decision
 
