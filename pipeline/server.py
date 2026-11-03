@@ -88,7 +88,7 @@ def main(argv=None):
     for c in conds:
         where = f"  [{c.mode}: {c.snap.condition} {c.snap.root}]" if c.snap else ""
         print(f"  {c.id:16} {'on ' if c.enabled else 'off'}  {c.label}{where}")
-    print(f"model {settings.model} via Tinker, effort {settings.effort}, retrieval budget {settings.retrieval_budget}, "
+    print(f"model {settings.model} via {tinker.PROVIDER}, effort {settings.effort}, retrieval budget {settings.retrieval_budget}, "
           f"max clusters {settings.max_clusters}, fingerprint {router.fingerprint}, session {session}")
     print(f"http://127.0.0.1:{server.server_port}  (Ctrl-C stops; log: {log})", flush=True)
     try:

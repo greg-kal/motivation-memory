@@ -1,4 +1,5 @@
-"""Every model call in this pipeline goes through Tinker's Anthropic-compatible Messages API.
+"""Every model call in this pipeline goes through one Anthropic-style Messages API: Tinker's (default) or
+Claude's (MODEL_PROVIDER=anthropic). Everything below describes Tinker; Claude supports a superset.
 
 https://tinker-docs.thinkingmachines.ai/tinker/compatible-apis/anthropic/
 
@@ -16,10 +17,15 @@ import json
 import os
 from pathlib import Path
 
-BASE_URL = "https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api"
-DEFAULT_MODEL = "thinkingmachines/Inkling"
-KEY_ENV = "TINKER_API_KEY"
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"  # repo root; ignored by git
+
+# Provider: "tinker" (default) or "anthropic" (Claude API). Set MODEL_PROVIDER in the environment or .env.
+# With "anthropic" the Claude-only features below are still unused, so the pipeline behaves the same.
+_PROVIDERS = {
+    "tinker": ("https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api",
+               "thinkingmachines/Inkling", "TINKER_API_KEY"),
+    "anthropic": ("https://api.anthropic.com", "claude-sonnet-5-5", "ANTHROPIC_API_KEY"),
+}
 
 
 def _from_env_file(name, path=None):
@@ -40,10 +46,17 @@ def _from_env_file(name, path=None):
     return None
 
 
-def make_client():
-    """An anthropic.Anthropic client that talks to Tinker. Never falls back to api.anthropic.com.
+PROVIDER = os.environ.get("MODEL_PROVIDER") or _from_env_file("MODEL_PROVIDER") or "tinker"
+if PROVIDER not in _PROVIDERS:
+    raise SystemExit(f"MODEL_PROVIDER must be one of {sorted(_PROVIDERS)}, not {PROVIDER!r}")
+BASE_URL, DEFAULT_MODEL, KEY_ENV = _PROVIDERS[PROVIDER]
 
-    The key comes from the TINKER_API_KEY environment variable, else from the repo's .env file."""
+
+def make_client():
+    """An anthropic.Anthropic client for the chosen provider, always with an explicit base_url
+    (so ANTHROPIC_BASE_URL in the shell is ignored). Tinker never falls back to api.anthropic.com.
+
+    The key (TINKER_API_KEY or ANTHROPIC_API_KEY) comes from the environment, else from the repo's .env file."""
     import anthropic  # imported here so tests and --help work without the SDK
 
     key = os.environ.get(KEY_ENV) or _from_env_file(KEY_ENV)

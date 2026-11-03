@@ -303,6 +303,13 @@ class TinkerHelpersTest(unittest.TestCase):
         env.write_text('# comment\nOTHER=1\nexport TINKER_API_KEY="tk-file"\n')
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(ingest.tinker, "ENV_FILE", env):
             self.assertEqual(ingest.tinker.make_client().api_key, "tk-file")
+        t = ingest.tinker  # anthropic provider: Claude API endpoint and key, shell ANTHROPIC_BASE_URL ignored
+        url, _, key_env = t._PROVIDERS["anthropic"]
+        with mock.patch.object(t, "BASE_URL", url), mock.patch.object(t, "KEY_ENV", key_env), \
+                mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test", "ANTHROPIC_BASE_URL": "http://elsewhere"}):
+            c = t.make_client()
+        self.assertEqual(str(c.base_url).rstrip("/"), "https://api.anthropic.com")
+        self.assertEqual(c.api_key, "sk-test")
 
     def tmp_path(self, name):
         d = Path(tempfile.mkdtemp())

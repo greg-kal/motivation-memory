@@ -29,6 +29,17 @@ Every model call (retrieval stages, answers and the ingest) goes through [Tinker
   - prompt caching
 - **Thinking:** replies may start with `thinking` blocks, and only the text is read.
 
+## Using Claude instead of Tinker
+
+Set the provider in the repo-root `.env` (or the environment) and add your key:
+
+```sh
+echo 'MODEL_PROVIDER=anthropic' >> .env
+echo 'ANTHROPIC_API_KEY=sk-ant-...' >> .env
+```
+
+The default model becomes `claude-sonnet-5-5`; override it with `--model` (ingest) or `settings.model` (server config). Use the same provider and model to build both memories and to answer. Memories built under one provider cannot be resumed under another, since the settings fingerprint includes the endpoint. If a Claude model rejects `output_config.effort` (HTTP 400), pass `--effort none` to ingest and set `"effort": null` in the config.
+
 ## Setup
 
 ```sh
