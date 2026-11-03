@@ -29,7 +29,7 @@ class Router:
     def active(self):
         return [c for c in self.conditions if c.enabled]
 
-    def ask(self, question, session=None):
+    def ask(self, question, session=None, rerun_degraded=True, rerun_of=None):
         question = (question or "").strip()
         if not question:
             raise ValueError("question must not be empty")
@@ -44,11 +44,14 @@ class Router:
             r["slot"] = s
         record = {"id": secrets.token_hex(8), "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                   "session": session, "question": question, "fingerprint": self.fingerprint,
+                  "rerun_of": rerun_of, "preference_eligible": not any("retrieval_degraded" in r["flags"] for r in results),
                   "settings": self.settings.__dict__,
                   "skipped": [c.id for c in self.conditions if not c.enabled],
                   "results": sorted(results, key=lambda r: r["slot"])}
         with self._lock, open(self.log_path, "a") as f:
             f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+        if rerun_degraded and any("retrieval_degraded" in r["flags"] for r in results):
+            self.ask(question, session=session, rerun_degraded=False, rerun_of=record["id"])
         return record
 
 

@@ -67,5 +67,28 @@ class ControlsTest(unittest.TestCase):
         importlib.reload(tinker)
         self.assertNotEqual(fp, conditions.Settings().fingerprint([]))
 
+    def test_degraded_router_reruns_once(self):
+        try:
+            from pipeline import router
+        except ModuleNotFoundError as error:
+            if error.name == "anthropic": self.skipTest("anthropic SDK not installed")
+            raise
+        with tempfile.TemporaryDirectory() as tmp:
+            condition = conditions.Condition("b", "B", kind="control")
+            calls = []
+            def fake_run(*args):
+                calls.append(1)
+                return {"condition": "b", "answer": "ok", "error": None,
+                        "flags": ["retrieval_degraded"] if len(calls) == 1 else [],
+                        "calls": [], "retrieval": None, "usage": {}, "latency_s": 0, "served_by": []}
+            path = Path(tmp) / "run.jsonl"
+            with patch.object(router.runner, "run", side_effect=fake_run):
+                router.Router(None, conditions.Settings(), [condition], path).ask("question")
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            self.assertEqual(len(rows), 2)
+            self.assertFalse(rows[0]["preference_eligible"])
+            self.assertEqual(rows[1]["rerun_of"], rows[0]["id"])
+            self.assertTrue(rows[1]["preference_eligible"])
+
 
 if __name__ == "__main__": unittest.main()

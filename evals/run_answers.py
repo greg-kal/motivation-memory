@@ -81,6 +81,10 @@ def main():
             if a.effort: cmd+=['--effort',a.effort]
             print('Generating',r['id'],condition,flush=True)
             subprocess.run(cmd,check=True,stdout=subprocess.DEVNULL)
+            result=json.loads((log/(condition+'.jsonl')).read_text().splitlines()[-1])
+            if result.get('degraded'):
+                print('Rerunning degraded retrieval once:',r['id'],condition,flush=True)
+                subprocess.run(cmd,check=True,stdout=subprocess.DEVNULL)
     print('Complete. Package these logs with evals/prepare_review.py.')
 
 
