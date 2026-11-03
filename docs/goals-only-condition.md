@@ -66,6 +66,8 @@ Unchanged and matched: the parser and its flags, batch size, cutoff semantics, t
 
 The build model can't be read by a script. Pass it with `init --build-model`; it is recorded in `meta.json` and the build report. Build both conditions with the same model.
 
+The independently extracted goals-only build described above is non-matched and cannot isolate rationale retention. For a matched ablation, run `python3 -m pipeline.offline derive --source E_STORE --out A2_SNAPSHOT`. This frozen projected store preserves every surviving record and E's cluster membership minus rationale IDs and empty clusters. It does not erase reason-like wording in other records; audit that separately. It is a snapshot, not a writable ingest store.
+
 ## Evaluation procedure
 
 ```
