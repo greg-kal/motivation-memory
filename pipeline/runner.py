@@ -50,7 +50,8 @@ def run(client, settings, cond, question):
                 return text
 
             records, out["retrieval"] = retrieve.retrieve(select, cond.snap, cond.mode, question,
-                                                          settings.retrieval_budget, settings.max_clusters)
+                                                          settings.retrieval_budget, settings.max_clusters,
+                                                          settings.context_mode)
             if out["retrieval"]["degraded"]:
                 out["flags"].append("retrieval_degraded")
             system = answer_system(records)

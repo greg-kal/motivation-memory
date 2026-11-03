@@ -43,6 +43,7 @@ class Settings:
     max_tokens: int = 16000
     retrieval_budget: int = None  # tokens of packed memory per answer (B_r); required for memory conditions
     max_clusters: int = None  # k; None = no cap (as eval_run.py). When set, the first k picks are kept
+    context_mode: str = "ranked"  # optional fill_budget tops up after ranked selections
 
     def fingerprint(self, conditions):
         blob = json.dumps({"settings": self.__dict__, "endpoint": tinker.BASE_URL, "base": BASE_SYSTEM, "memory_layer": MEMORY_LAYER,
@@ -75,6 +76,8 @@ def _settings(cfg):
     if unknown:
         raise ValueError(f"unknown settings {sorted(unknown)} (max_tool_turns went away with the file tools)")
     s = Settings(**cfg)
+    if s.context_mode not in ("ranked", "fill_budget"):
+        raise ValueError("context_mode must be ranked or fill_budget")
     for name in ("retrieval_budget", "max_clusters"):
         v = getattr(s, name)
         if v is not None and (not isinstance(v, int) or isinstance(v, bool) or v <= 0):
