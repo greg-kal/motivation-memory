@@ -45,7 +45,9 @@ def run(client, settings, cond, question):
         system = BASE_SYSTEM
         if cond.snap is not None:
             def select(stage, prompt):
-                return _text(call(stage, retrieve.SYSTEM_PROMPT, prompt))
+                text = _text(call(stage, retrieve.SYSTEM_PROMPT, prompt))
+                out["calls"][-1]["reply"] = text  # kept so a failed parse can be diagnosed from the log
+                return text
 
             records, out["retrieval"] = retrieve.retrieve(select, cond.snap, cond.mode, question,
                                                           settings.retrieval_budget, settings.max_clusters)

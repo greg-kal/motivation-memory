@@ -1,4 +1,5 @@
 import json
+import os
 import random
 import re
 import shutil
@@ -18,6 +19,7 @@ try:
 except ImportError:
     HAVE_SDK = False
 
+os.environ["MODEL_PROVIDER"] = "tinker"  # tests assume Tinker whatever .env says
 from pipeline import conditions, retrieve  # noqa: E402
 from pipeline.conditions import BASE_SYSTEM, MEMORY_LAYER, NO_MEMORIES  # noqa: E402
 

@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from types import SimpleNamespace as NS
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+os.environ["MODEL_PROVIDER"] = "tinker"  # tests assume Tinker whatever .env says
 from pipeline import ingest  # noqa: E402
 from pipeline.ingest import Build, IngestError, Settings, translate  # noqa: E402
 
