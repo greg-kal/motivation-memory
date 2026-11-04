@@ -1,6 +1,6 @@
 # Four-condition goal-understanding memory benchmark: draft protocol
 
-Status: draft, not preregistered. Freeze the question manifest, model and settings, budgets, exclusions, retry rule, and scoring before held-out runs. No participant data or results have been collected under this protocol.
+Status: current development protocol, not preregistered. The guided pairwise workflow and exploratory aggregate reporting are implemented; confirmatory analysis is not frozen. Freeze the question manifest, model and settings, budgets, exclusions, retry rule, and scoring before held-out runs. Software availability does not establish validated research results.
 
 ## What the conditions test
 
@@ -33,11 +33,17 @@ Use `baseline-shared/eval_run.py` for CLI evaluation or the API Router with the 
 
 Any answer marked `retrieval_degraded` (CLI: nonempty `degraded`) is excluded from preference scoring. Rerun that question once under identical settings and keep both rows in the log. If the rerun is also degraded, exclude it too; do not rerun again. `evals/run_answers.py` and the API Router implement this rule. `evals/prepare_review.py` refuses degraded CLI rows; use a clean rerun for review. Never selectively retry a poor answer.
 
-## Review and scoring decision
+## Review and scoring
 
-The implemented local reviewer compares **two conditions at a time**, with randomized A/B position and question order. It records A, B, or Neutral in response to “Which answer do you prefer?” and exports ratings; no automatic submission or persistence exists. Create separate blinded bundles for each planned pair using the corresponding two logs. Do not compare marginal A/B counts from different bundles as if they were a single four-way ranking. Keep the private condition key apart from the participant bundle.
+The guided workflow drafts up to twelve history-grounded questions, combines them with 24 common questions, and waits for participant approval. Invalid candidates are logged and skipped; researcher evidence/rubric validation remains separate. Approval freezes the question manifest and pairwise allocation before answer generation. Ratings save immediately and have a versioned schema. This is a development workflow unless researchers independently establish held-out validity.
 
-The proposed four-condition outcome is a complete rank from 1 (best) through 4 (worst) for each question, with distinct ranks and incomplete items treated as missing. That UI and scoring code are deferred. Before implementing or collecting ranks, decide whether ties are allowed, how to handle order effects and participant burden, and which category/contrast is primary. A descriptive summary should compute each participant's mean rank per condition within the prespecified category, then average participant means equally. Lower rank is better. An evidence audit should separately mark unsupported claims and stale facts; preference alone does not establish correctness.
+Use blinded pairwise preference judgments, not four-answer rankings. For 12 S/12 H/12 C questions, assign each question one of the six architecture pairs, twice per pair per category (36 judgments). Add twelve goals-only versus goals+rationales comparisons on eligible S/H questions (48 total). Balance sides within category/pair, split into two sessions of 24, and put repeated questions in opposite sessions. The seed and assignment stay private and fixed across resume. Reduced question sets receive a reduced exploratory schedule; failed generation removes assigned judgments without outcome-dependent replacements.
+
+Participants choose Prefer A, Prefer B, Equally preferable, or Cannot judge / skip. Ties are observed preferences; skips and unanswered items are missing. Legacy A/B/Neutral studies retain their original format and are not merged automatically.
+
+The primary outcome is participant-weighted preference for goals+rationales over goals-only on equally weighted S/H categories. Controls are analyzed separately. The implemented reporter provides descriptive results and exploratory penalized Davidson estimates with participant-bootstrap uncertainty; it is not the proposed hierarchical Bayesian model. It does not certify power or support a definitive ordering from seven people. See [analysis methods](ANALYSIS.md) for weighting, missingness, model penalties and output details, and [pairwise design](pairwise_design.proposed.md) for the design rationale and remaining scientific decisions.
+
+An independent evidence audit should mark unsupported claims and stale facts; preference alone does not establish correctness. Report architecture-specific failures alongside preference estimates on jointly valid outputs.
 
 ## Claims this study can and cannot support
 
@@ -47,6 +53,6 @@ It would not establish that the system understands motivation, that a dedicated 
 
 ## Participants and limits
 
-The proposal targets at most ten people: three researchers for development and up to seven new participants. Thirty-six four-answer rankings per participant would mean up to 360 ranked items and 1,440 model answers, a substantial burden that needs piloting before recruitment. Report development and new participants separately. Any uncertainty interval or test must use participants as independent units, not 36 questions as 36 independent people. This is preference evaluation, not RLHF training or evidence of lasting life benefit.
+The proposal targets at most ten people: three researchers for development and up to seven new participants. The full design produces 48 pairwise judgments and 144 answers per participant. With ten participants this is at most 480 judgments and 1,440 answers before generation exclusions. Pilot reading time and fatigue before recruiting new participants. Report development and new participants separately. Any uncertainty interval or test must use participants as independent units, not 36 questions as 36 independent people. This is preference evaluation, not RLHF training or evidence of lasting life benefit.
 
-Real histories, personalized questions, keys and ratings stay outside Git and hosted static assets. Building sends selected chat text to the configured model provider; answering sends questions and selected memory context. Obtain participant agreement for that processing. Secure multi-user delivery, aggregate rank analysis, and a same-information ordinary-memory comparison remain pending.
+Real histories, personalized questions, keys and ratings stay outside Git and hosted static assets. Building sends selected chat text to the configured model provider; answering sends questions and selected memory context. Obtain participant agreement for that processing. Local exploratory aggregate reporting is implemented. Secure multi-user delivery, Drive upload/notifications, confirmatory analysis, and a same-information ordinary-memory comparison remain pending.

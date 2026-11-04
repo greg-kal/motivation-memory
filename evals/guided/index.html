@@ -38,7 +38,7 @@ function render(){const c=$('content');c.replaceChildren();for(const name of ['e
    const approve=button(q.approved?'Approved':'Approve',()=>action('edit',{id:q.id,approved:!q.approved}));approve.setAttribute('aria-pressed',q.approved?'true':'false');approve.disabled=!q.include;if(q.approved)approve.classList.add('selected');row.append(approve);
    const edit=button('Edit',()=>{editing.add(q.id);render()});edit.classList.add('quiet');row.append(edit);
    const replace=button('Replace',()=>action('edit',{id:q.id,replace:true}));replace.classList.add('quiet');replace.disabled=!q.include;row.append(replace);
-   const skip=button(q.include?'Skip':'Include',()=>action('edit',{id:q.id,include:!q.include}));skip.classList.add('quiet');row.append(skip);card.append(row);
+   if(!q.include){const restore=button('Include',()=>action('edit',{id:q.id,include:true}));restore.classList.add('quiet');row.append(restore)}card.append(row);
   }c.append(card);
  }
  const details=el('details');details.append(el('summary','24 standard questions'));

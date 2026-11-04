@@ -1,12 +1,12 @@
 # Proposed pairwise study and reporting plan
 
-Status: proposal, 2026-11-04. Not preregistered or implemented. Does not supersede the current runtime or frozen studies. Enrollment confirmed: three researcher pilots and up to seven new participants, each evaluating their own personalized answers.
+Status: design rationale and research proposal, updated 2026-11-04. The 48-judgment allocation is implemented for new guided studies. The hierarchical Bayesian analysis and Drive delivery below remain proposals, not implemented features or a preregistration. Existing frozen studies are not migrated. See ANALYSIS.md for the actual exploratory estimator. Enrollment confirmed: three researcher pilots and up to seven new participants, each evaluating their own personalized answers.
 
 ## Target and burden
 
 Estimate architecture-level preferences over the prespecified question categories. Do not claim a complete ranking of four answers for every individual question: the proposed observations cannot identify that.
 
-Four architectures yield six unordered pairs. Exhaustive pairing on 36 questions requires 216 judgments/person. The current guided app compares full memory against three alternatives on every question, requiring 108. Recommend 48 judgments/person, in two resumable sessions of 24. This requires 96 answer presentations, with some answers repeated, versus 216 in the current guided flow. Generate all 144 answers to preserve matched execution and retain diagnostic coverage.
+Four architectures yield six unordered pairs. Exhaustive pairing on 36 questions requires 216 judgments/person. The legacy guided allocation compared full memory against three alternatives on every question, requiring 108. Recommend 48 judgments/person, in two resumable sessions of 24. This requires 96 answer presentations, with some answers repeated, versus 216 in the legacy guided flow. Generate all 144 answers to preserve matched execution and retain diagnostic coverage.
 
 At an assumed 30–60 seconds per judgment, 48 takes 24–48 minutes, excluding question approval and breaks. These are planning estimates, not measured completion times. Pilot actual reading times, fatigue, and answer lengths before freezing; offer breaks and save progress on every judgment. If pilot burden is excessive, use the 36-judgment base design and accept reduced precision, or recruit more people. Do not change output lengths selectively after seeing answers.
 
@@ -26,7 +26,7 @@ Freeze assignment before output inspection. If questions are excluded or generat
 
 Ask: “Which answer would you prefer to receive for this question, considering its usefulness and how accurately it reflects your situation?”
 
-Responses: Prefer A; Prefer B; About equally preferable; Cannot judge / skip. A tie is an observed preference outcome; a skip is missing. An optional “both answers are poor” flag is separate from preference. Do not force participants to invent a preference or treat an uncompleted item as a tie. Existing Neutral ratings must retain their original meaning and must not silently be relabeled under the new wording.
+Responses: Prefer A; Prefer B; About equally preferable; Cannot judge / skip. A tie is an observed preference outcome; a skip is missing. An optional “both answers are poor” flag is separate from preference. Do not force participants to invent a preference or treat an uncompleted item as a tie. Existing Neutral ratings retain their original meaning and are not relabeled under the new wording.
 
 Keep architecture identities hidden, use identical formatting, and rate before exploring labeled answers. Explain that length alone is not a reason to prefer an answer. Do not require written justifications for every item. Optional issue flags can record unsupported or stale claims; preference is not a factual-accuracy measurement.
 
@@ -63,7 +63,7 @@ Delivery should be idempotent for a batch/version: validate the aggregate export
 
 ## Implementation boundary and references
 
-The guided app currently creates three contrasts per question and persists A/B/Neutral ratings locally. The proposed scheduler, skip/tie distinction, analysis, graphs, Drive upload and notifications are not implemented. This proposal replaces neither current data nor runtime behavior.
+New guided studies implement the frozen 48-judgment scheduler, separate tie/skip responses, immediate local persistence, and version-2 exports. Reduced sets use the explicitly exploratory base-only allocation. Local analysis/graphs are implemented in aggregate.py and statistics.py, using the simpler penalized estimator documented in ANALYSIS.md. Cross-participant coordinated rotation is not implemented; per-participant assignments are seeded independently. The hierarchical Bayesian model, Drive upload and notifications remain unimplemented. Legacy studies keep their original three-contrast/Neutral protocol.
 
 - Davidson (1970), tie extension: https://doi.org/10.1080/01621459.1970.10481082
 - Mattos & Ramos (2022), Bayesian paired comparison models, dependent observations and posterior ranks: https://doi.org/10.3758/s13428-021-01714-2

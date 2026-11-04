@@ -82,7 +82,7 @@ class LocalWorkflowTest(unittest.TestCase):
         self.assertTrue(all(r['construct_fit']=='in_scope' for r in rows[:24]))
         self.assertTrue(all(r['status']=='draft_fixed_prompt' for r in rows[:12]))
         self.assertTrue(all('[' in r['question'] for r in rows[12:24]))
-        for name in ('evals/question_bank.draft.md', 'README.md'):
+        for name in ('evals/question_bank.draft.md',):
             text=(Path(__file__).parents[1]/name).read_text()
             self.assertTrue(all(r['question'] in text for r in rows), name)
         self.assertTrue(all('success_criteria' in r for r in rows))

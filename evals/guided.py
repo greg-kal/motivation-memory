@@ -546,7 +546,7 @@ def load_log(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def main():
+def main(argv=None):
     from evals.guided_server import serve
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--memory', required=True)
@@ -560,7 +560,7 @@ def main():
     p.add_argument('--port', type=int, default=0)
     p.add_argument('--no-browser', action='store_true')
     p.add_argument('--manual-start', action='store_true', help='Open without automatically starting question drafting')
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if not re.fullmatch(r'[A-Za-z0-9_-]+', a.participant):
         p.error('Use a pseudonymous participant ID with letters, numbers, underscores or hyphens')
     if a.evaluation_date:
