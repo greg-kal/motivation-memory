@@ -1,5 +1,7 @@
 # Configurable model API pipeline
 
+**For the combined Chat + Evaluation interface**, use `python -m pipeline.app --memory PATH --participant p01` after building your memory. It automatically prepares snapshots and configuration, then keeps chat, question approval, and ratings in one browser tab. See [the app guide](../evals/GUIDED.md). The standalone server below remains available for compatibility and researcher diagnostics.
+
 Ask a question in a local UI. It goes to the model under every configured condition (design: [docs/memory-retrieval-design.md](../docs/memory-retrieval-design.md)):
 
 | Condition | Snapshot | `mode` | Calls |
@@ -20,8 +22,10 @@ Every answer call is the same: `BASE_SYSTEM` (+ `MEMORY_LAYER` for memory condit
 
 Every model call (retrieval stages, answers and ingest) goes through `pipeline/tinker.py`. `MODEL_PROVIDER=tinker` (default) uses Tinker's Anthropic-compatible endpoint and `TINKER_API_KEY`; `MODEL_PROVIDER=anthropic` uses Anthropic's endpoint and `ANTHROPIC_API_KEY`. The same model builds, retrieves and answers, limiting independent validation.
 
-- **Models:** Tinker serves open-weight models, not Claude. `model` takes a [Tinker model ID](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) such as `thinkingmachines/Inkling` (the default) or `Qwen/Qwen3-8B`, or a `tinker://…/sampler_weights/…` checkpoint. Keep the input plus `max_tokens` within the model's context window, which is 64K for Inkling.
-- **Effort** is sent as `output_config.effort`. Tinker returns HTTP 400 for a model without effort support. For such a model, set `"effort": null`, or pass `--effort none` to the ingest.
+**For the DeepSeek study setup**, see [DeepSeek through Tinker](DEEPSEEK.md). DeepSeek is the Tinker default; no `--model` or `--effort` flag is needed for a new build. The guide includes a new build, the combined app, reasoning-setting caveats, and an optional standalone-server preset.
+
+- **Models:** Tinker serves open-weight models, not Claude. `model` takes a [Tinker model ID](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) such as `deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144` (the default), or a `tinker://…/sampler_weights/…` checkpoint. Keep the input plus `max_tokens` within the model's context window, which is 256K for the default DeepSeek model.
+- **Effort** defaults to omitted (`none` / JSON `null`) for Tinker, leaving reasoning at the endpoint default. This does not disable thinking. An explicit effort setting is sent as `output_config.effort`. Tinker returns HTTP 400 for a model without effort support. For such a model, set `"effort": null`, or pass `--effort none` to the ingest.
 - **Not available through Tinker, so not used:**
   - structured outputs: the JSON schema is put in the prompt, and replies are parsed and validated in code
   - the Message Batches API
@@ -115,7 +119,7 @@ The extraction, goals-only boundary and cluster rules are read verbatim from the
 - Compression to `--budget`. Going over budget is reported.
 - Acknowledging goals-only boundary flags. A person reviews `views/build_report.md`, then rewrites or `bmem.py ack`s each flag before a snapshot is allowed.
 
-Defaults: `thinkingmachines/Inkling` at effort `high`, with `--max-tokens 32000`. If a batch overflows the context window, lower `--batch-size` or `--max-chars`.
+Tinker defaults: `deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144`, effort omitted, and `--max-tokens 32000`. Explicit `--model` and `--effort` arguments override these. The Claude provider keeps its Sonnet default with ingest effort `high`. If a batch overflows the context window, lower `--batch-size` or `--max-chars`.
 
 ## Run
 

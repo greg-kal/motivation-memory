@@ -1,0 +1,45 @@
+# Combined local app: chat and evaluation
+
+This development workflow starts from a **completed goal-understanding memory build**, including its `archive/batches/` history. It automates question drafting, matched snapshots, four-condition answer generation, blinded comparisons, and local rating persistence. No configuration JSON editing is needed.
+
+For DeepSeek, follow [DeepSeek through Tinker](../pipeline/DEEPSEEK.md). DeepSeek with omitted effort is the Tinker default for new builds. Use an explicit `--model` and a new `--out` when switching an existing Claude build to DeepSeek answering. The explicit model overrides the recorded build model; it does not rebuild that memory.
+
+On macOS or Linux, from the repository root, with the virtual environment activated and the provider key configured:
+
+```sh
+export MODEL_PROVIDER=tinker  # default; use anthropic for a Claude study
+python -m pipeline.app --memory "$HOME/memory-study/my-memory" --participant p01
+```
+
+Launching starts paid question drafting automatically and opens one browser tab on a free localhost port, with **Chat** and **Evaluation** navigation. Evaluation shows question preparation and approval before blinded ratings; no second site is needed. `python -m evals.guided` remains an alias and resumes the same workspace. The older standalone demo/review and pipeline server are compatibility tools, not steps in this flow.
+
+The **Chat** section runs the same four conditions, with condition labels and retrieval diagnostics. It saves exploratory results in `chat.jsonl`, separate from scored answers and ratings. Each question is stateless; displayed chat history is not sent back to the model. With `--manual-start`, Chat can be used before question drafting, and creates the matched snapshots automatically. For unbiased evaluation, finish rating before exploring the same questions in labeled chat. Only one model job runs per workspace at a time; navigation and reading remain available. Interrupted chat requests require an explicit resubmission, which may repeat calls.
+
+The launcher opens a free localhost port. It uses the model recorded in `ingest/run.json`, falling back to the provider default when that metadata is unavailable. Use `--model` to pin a different study model explicitly. With Tinker, study effort defaults to omitted (`none`), keeping endpoint-default reasoning; with Anthropic it remains `medium`. Other study defaults are retrieval budget `2000` and maximum response tokens `16000`; researchers should agree on those settings across participants. Use `--effort none` for a model without effort support. `--evaluation-date YYYY-MM-DD` records the reference date (default: the launch computer's local date). The original reference date is retained on resume.
+
+## Participant flow
+
+1. **Prepare my questions:** drafting starts automatically on a new launch. Use `--manual-start` to open the app without starting paid calls. The service reads user messages from the build's parsed original-history archive, not its extracted memory. This inherits the parser's cutoff, branch exclusions, and truncation; it is not the complete unfiltered export. Draft calls receive bounded chunks, the twelve history-grounded patterns, and the evaluation date. They propose questions, verbatim source excerpts, and private rubrics. Code verifies references and quotations; it cannot validate semantic entailment.
+2. **Review questions:** edit, replace from unused supported drafts, approve individually, or choose **Approve all 12 & continue**. Participants can exclude personalized or fixed questions that do not fit. Editing resets individual approval and marks the evidence/rubric for re-review. The 24 fixed prompts are included by default and available in an expandable section. If fewer than twelve supported unique drafts exist, the interface explicitly offers a smaller development set rather than inventing context.
+3. **Generate:** freezes the approved question file, creates full-memory and no-clustering snapshots, and derives goals-only by removing rationale records. The browser pipeline's `Router`/`runner` generates all four conditions with identical answer settings. It does not use the older CLI answer prompt. No draft rubrics or original evidence are sent to answering calls.
+4. **Compare:** approval freezes a private seeded comparison assignment before any answer generation. For 12 S, 12 H and 12 C questions, the app prepares **48 pairwise judgments in two sessions of 24**: six base judgments for each of the six architecture pairs, plus twelve extra goals-only versus goals+rationales judgments on S/H questions. Each category/pair balances answer positions; repeated questions occur in different sessions. Participants choose A, B, equally preferable, or cannot judge/skip. The latter is missing data, not a tie. Ratings save immediately on this computer and can also be downloaded; nothing is submitted centrally. Smaller approved sets get one base judgment per question, labeled reduced exploratory; coverage and balance are not guaranteed. Existing workspaces retain their original three-contrast/Neutral protocol.
+
+Launching authorizes paid question drafting; clicking approval authorizes paid answer generation, which then starts automatically. The four architectures run concurrently for each question, with at most four model requests in flight. Questions run sequentially to keep concurrency bounded. Interrupted jobs still require the Resume button; completed answers are reused. All snapshots/configuration are created locally. The UI displays the provider, model, number of answers, and planned comparison count before answer generation. Costs depend on history size, selected model, and output lengths; call counts are not a dollar estimate.
+
+## Persistence and failures
+
+Progress defaults to ignored `evals/private/p01/guided/`. Use `--out` for a new private workspace outside the memory store. A second process cannot open the same study concurrently.
+
+Restart with the same command and use the resume button after an interrupted job. Completed history-chunk drafts and complete question log rows are reused. A call interrupted before its result was durably logged may be repeated; this is not an exactly-once billing guarantee. Changed memory, question bank, provider, model settings, or prompt fingerprints require a new workspace. Preserve previous runs.
+
+A degraded retrieval causes at most one repeat of all four conditions for that question. After that, questions with degraded, errored, empty, refused, or truncated answers are excluded from **all assigned** paired comparisons. Logged API failures are preserved and not selectively regenerated. Unexpected process/job failures stop the job and save a private `last-error.txt`; the participant sees a generic resumable error. Malformed log files require researcher inspection, not silent deletion. Closing the browser does not stop a running job; stopping the server may interrupt it.
+
+Private files include `state.json`, `drafts/`, `draft-calls.jsonl`, `cases.final.json`, `snapshots/`, `conditions.local.json`, `answers.jsonl`, `chat.jsonl`, `researcher-key.json`, `assignment.private.json`, `ratings.schema.json`, and `ratings.json`. The assignment records category, pair, session, side, seed, and a question-manifest hash. New exports use schema version 2 and identify protocol `pairwise-48-v1`; legacy exports remain version 1. Keep the assignment and researcher key private. The JSON Schema describes valid partial exports, including separate tie/skip values, and is generated automatically with the comparisons. The HTTP server exposes only explicit UI/state/rating routes, never those filesystem paths, evidence, rubrics, or condition keys. It binds to loopback, checks Host and Origin, and requires a request token for mutations. This is a single-computer interface, not authenticated remote study hosting.
+
+## Research limits
+
+Participant approval establishes relevance only. Automatically proposed evidence/rubrics remain **researcher-review pending**, especially after edits. These are approved development cases, not automatically validated held-out cases. Fixed questions retain their draft rubric fields. Researcher approval, held-out separation, reason-language leakage audits for derived goals-only memory, and aggregate analysis remain separate work.
+
+The drafting pool is shuffled deterministically and exact duplicate questions are removed; topical diversity and the absence of rationale leakage still need human review. Replacement selects another unused validated draft, not a new paid generation call. Question IDs are assigned within this study and do not assert coverage of every original H-pattern.
+
+The reference date is recorded for review but is not injected into the shared answer prompt. The current snapshots omit source-message dates and quotations; validity dates may be missing. Time-sensitive questions and requests about infrequent discussion therefore still need appropriate evidence review. This workflow does not solve those memory-representation limitations.

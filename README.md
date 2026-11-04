@@ -39,7 +39,7 @@ python3 -m unittest discover -s tests
 
 If the repository is private, your GitHub account must have access. Run commands below from its root. Paths and budgets are examples; substitute your own. Keep personal exports and generated memory stores outside the repo. `evals/private/` is ignored for local question labels, logs and ratings.
 
-## Quick start: run the site locally now
+## Standalone demo (no memory required)
 
 ```sh
 python3 evals/serve_review.py
@@ -116,6 +116,20 @@ Use only information in each prompt. Compare correctness, instruction following 
 These are draft questions for validation before the user study.
 
 </details>
+
+## One app: chat and evaluation
+
+For the DeepSeek-backed study, use the [DeepSeek through Tinker setup](pipeline/DEEPSEEK.md). DeepSeek is now the Tinker default for new memory builds and configurations; the app inherits the model recorded in the build.
+
+After building a memory, launch the combined app. Its **Chat** section compares four conditions on your own questions. Its **Evaluation** section takes you through personalized-question approval, answer generation, and blinded ratings—all in the same browser tab:
+
+```sh
+source .venv/bin/activate
+export MODEL_PROVIDER=tinker  # default; use anthropic for a Claude study
+python -m pipeline.app --memory "$HOME/memory-study/my-memory" --participant p01
+```
+
+Use this launcher for the participant workflow; the standalone demo and older pipeline server remain compatibility tools. Existing guided workspaces resume automatically. The model defaults to the recorded build model. Launching starts paid question drafting automatically; use `--manual-start` to open without starting it. The interface then offers **Approve all 12 & continue**, individual approvals, edits, replacements, and exclusions. It creates snapshots/configuration automatically and saves progress under ignored `evals/private/p01/guided/`. After approval, the four conditions generate answers in parallel for each question. For a complete 36-question set, new studies prepare 144 answers and 48 blinded pairwise comparisons in two sessions of 24, with separate tie and skip responses. Smaller sets are labeled exploratory; existing studies retain their original comparison protocol. This is a development workflow; researcher validation remains separate. See [guided evaluation](evals/GUIDED.md) for settings, resume behavior, costs, and limits.
 
 ## Full workflow
 
@@ -199,7 +213,7 @@ Run all finalized questions (800 is an example retrieval budget, not a study dec
   --goals-rationale-snapshot evals/private/p02/snapshots/goals_rationale \
   --no-clustering-snapshot evals/private/p02/snapshots/no_clustering \
   --include-no-memory \
-  --model thinkingmachines/Inkling --budget 800 \
+  --model deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144 --budget 800 \
   --log evals/private/p02/logs/run01
 python3 .claude/skills/baseline-shared/eval_run.py check-settings \
   evals/private/p02/logs/run01/*.jsonl

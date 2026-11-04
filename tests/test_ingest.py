@@ -21,7 +21,7 @@ def reply(obj, stop="end_turn"):
     # Tinker replies can lead with a thinking block (empty signature); only text blocks are read
     return NS(content=[NS(type="thinking", thinking="...", signature=""),
                        NS(type="text", text=obj if isinstance(obj, str) else json.dumps(obj))], stop_reason=stop,
-              model="thinkingmachines/Inkling", _request_id="req_x",
+              model=ingest.tinker.DEFAULT_MODEL, _request_id="req_x",
               # as Tinker reports it: prompt tokens in the cache fields, input_tokens = 0
               usage=NS(input_tokens=0, output_tokens=20, cache_read_input_tokens=60,
                        cache_creation_input_tokens=40))
@@ -168,10 +168,11 @@ class GoalsRationaleTest(Base):
         self.assertTrue(any("c5: no user-message evidence" in n for n in ext["notes"]))
         self.assertTrue((self.out / "ops/batch_0002.json").exists())
         self.assertEqual(out["calls"], 4)
-        # requests: Tinker model, effort only (no format/betas/fallbacks), schema in the prompt, rules verbatim
+        # requests: default DeepSeek model/reasoning, schema in the prompt, rules verbatim
         kw = client.calls[0]
         self.assertEqual(kw["model"], ingest.tinker.DEFAULT_MODEL)
-        self.assertEqual(kw["output_config"], {"effort": "high"})
+        self.assertEqual(kw["model"], "deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144")
+        self.assertNotIn("output_config", kw)
         self.assertFalse({"betas", "fallbacks"} & set(kw))
         self.assertIn(json.dumps(ingest.extract_schema("goals_rationale"), indent=1), kw["system"])
         skill = (ingest.SKILLS / "memory-build/SKILL.md").read_text()

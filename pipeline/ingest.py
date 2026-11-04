@@ -192,8 +192,8 @@ def prompts(condition):
 class Settings:
     condition: str
     model: str = tinker.DEFAULT_MODEL
-    effort: str = "high"
-    max_tokens: int = 32000  # prompt + max_tokens must fit the model's context (64K for Inkling)
+    effort: str = tinker.DEFAULT_INGEST_EFFORT
+    max_tokens: int = 32000  # prompt + max_tokens must fit the model's context (256K for default DeepSeek)
     batch_size: int = 10
     max_chars: int = 6000
     claude_branches: str = "skip"
@@ -598,7 +598,7 @@ def main(argv=None):
     ap.add_argument("--max-chars", type=int, default=6000, help="per-message text cap")
     ap.add_argument("--model", default=tinker.DEFAULT_MODEL,
                     help="Tinker base model or tinker:// checkpoint; use the same model for both conditions")
-    ap.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max", "none"],
+    ap.add_argument("--effort", default=tinker.DEFAULT_INGEST_EFFORT or "none", choices=["low", "medium", "high", "xhigh", "max", "none"],
                     help="'none' omits effort (for models without effort support)")
     ap.add_argument("--max-tokens", type=int, default=32000, help="per reply; prompt + this must fit the context")
     ap.add_argument("--workers", type=int, default=4, help="parallel extraction calls")

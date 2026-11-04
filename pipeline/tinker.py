@@ -4,7 +4,8 @@ Claude's (MODEL_PROVIDER=anthropic). Everything below describes Tinker; Claude s
 https://tinker-docs.thinkingmachines.ai/tinker/compatible-apis/anthropic/
 
 The official `anthropic` SDK is pointed at Tinker's base URL with TINKER_API_KEY. Tinker serves open-weight
-models (base names such as `thinkingmachines/Inkling`, or `tinker://...` sampler checkpoints), so the
+models (catalog IDs such as `deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144`, or
+`tinker://...` sampler checkpoints), so the
 Claude-only features are not used:
 - no structured outputs: the JSON schema goes in the system prompt, and replies are parsed and validated here
 - no Message Batches API, no server-side refusal fallback, no cache_control (Tinker ignores it)
@@ -23,7 +24,7 @@ ENV_FILE = Path(__file__).resolve().parents[1] / ".env"  # repo root; ignored by
 # With "anthropic" the Claude-only features below are still unused, so the pipeline behaves the same.
 _PROVIDERS = {
     "tinker": ("https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api",
-               "thinkingmachines/Inkling", "TINKER_API_KEY"),
+               "deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144", "TINKER_API_KEY"),
     "anthropic": ("https://api.anthropic.com", "claude-sonnet-5-5", "ANTHROPIC_API_KEY"),
 }
 
@@ -50,6 +51,10 @@ PROVIDER = os.environ.get("MODEL_PROVIDER") or _from_env_file("MODEL_PROVIDER") 
 if PROVIDER not in _PROVIDERS:
     raise SystemExit(f"MODEL_PROVIDER must be one of {sorted(_PROVIDERS)}, not {PROVIDER!r}")
 BASE_URL, DEFAULT_MODEL, KEY_ENV = _PROVIDERS[PROVIDER]
+# DeepSeek uses the endpoint's default reasoning behavior: omit optional effort, don't disable thinking.
+# Preserve the existing Claude effort defaults when that provider is selected.
+DEFAULT_EFFORT = None if PROVIDER == "tinker" else "medium"
+DEFAULT_INGEST_EFFORT = None if PROVIDER == "tinker" else "high"
 
 
 def make_client():

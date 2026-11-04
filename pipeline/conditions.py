@@ -39,7 +39,7 @@ def answer_system(records):
 @dataclass
 class Settings:
     model: str = tinker.DEFAULT_MODEL  # a Tinker base model name or tinker:// sampler checkpoint
-    effort: str = "medium"  # null for a model without effort support
+    effort: str = tinker.DEFAULT_EFFORT  # None omits the optional effort parameter
     max_tokens: int = 16000
     retrieval_budget: int = None  # tokens of packed memory per answer (B_r); required for memory conditions
     max_clusters: int = None  # k; None = no cap (as eval_run.py). When set, the first k picks are kept

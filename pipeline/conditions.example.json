@@ -1,7 +1,7 @@
 {
   "settings": {
-    "model": "thinkingmachines/Inkling",
-    "effort": "medium",
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144",
+    "effort": null,
     "max_tokens": 16000,
     "retrieval_budget": 2000,
     "max_clusters": null

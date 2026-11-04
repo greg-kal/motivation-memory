@@ -30,7 +30,7 @@ QUESTION = "Can you suggest a research project for me?"
 
 def resp(t, stop="end_turn"):
     return NS(content=[NS(type="thinking", thinking="...", signature=""), NS(type="text", text=t)],
-              stop_reason=stop, model="thinkingmachines/Inkling", _request_id="req_x",
+              stop_reason=stop, model=conditions.tinker.DEFAULT_MODEL, _request_id="req_x",
               usage=NS(input_tokens=0, output_tokens=5, cache_creation_input_tokens=4, cache_read_input_tokens=6))
 
 
@@ -230,8 +230,8 @@ class RunnerTest(Fixture):
         self.assertEqual(base["messages"], [{"role": "user", "content": QUESTION}])
         self.assertNotIn("tools", base)
         self.assertEqual(answer_calls["no_memory"]["system"], BASE_SYSTEM)
-        self.assertEqual(base["model"], "thinkingmachines/Inkling")
-        self.assertEqual(base["output_config"], {"effort": "medium"})  # effort only; no betas/fallbacks
+        self.assertEqual(base["model"], "deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144")
+        self.assertNotIn("output_config", base)  # default reasoning; no unsupported effort parameter
         self.assertFalse({"betas", "fallbacks"} & set(base))
         prefix, suffix = MEMORY_LAYER.split("{memory}")
         for cid in ("goals_rationale", "no_clustering", "goals_only"):
@@ -251,9 +251,12 @@ class RunnerTest(Fixture):
         self.assertEqual(out["retrieval"]["included_ids"], [])
 
     def test_retrieval_calls_are_stateless_and_shared_prompt(self):
-        settings, conds = self.config()
+        settings, conds = self.config(model="thinkingmachines/Inkling", effort="high")
         client = FakeClient()
         self.run_one(conds[1], client, settings)
+        for kw in client.calls:
+            self.assertEqual(kw["model"], "thinkingmachines/Inkling")
+            self.assertEqual(kw["output_config"], {"effort": "high"})
         for kw in client.calls[:2]:
             self.assertEqual(kw["system"], retrieve.SYSTEM_PROMPT)
             self.assertEqual(len(kw["messages"]), 1)

@@ -1,5 +1,7 @@
 # Evaluation tooling
 
+For the combined Chat + Evaluation app (`python -m pipeline.app`), including automatic draft → approve → parallel answers → 48 blinded pairwise judgments, see [Guided evaluation](GUIDED.md). It starts from a completed memory build and uses the same answer runner as the live browser pipeline.
+
 Start with the [repo-wide setup and walkthrough](../README.md). It covers cloning, Claude skill invocation on your own exports, question drafting and validation, answer generation, and local review. No hosted-site permission is required.
 
 ## Tools

@@ -392,7 +392,7 @@ if __name__ == "__main__":
     for name in ("ask", "probe"):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True,
-                       help="pin the same model for every condition (tinker: e.g. thinkingmachines/Inkling)")
+                       help="pin the same model for every condition (e.g. deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144)")
         p.add_argument("--backend", choices=BACKENDS, default="tinker",
                        help="tinker (default): Tinker API via pipeline/tinker.py; claude-code: `claude -p`")
         p.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"])

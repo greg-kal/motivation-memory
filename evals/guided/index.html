@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory study</title>
+<style>
+:root{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202123;background:#fff;line-height:1.65;font-size:15px}*{box-sizing:border-box}body{margin:0}header{min-height:64px;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}header strong{font-size:18px;font-weight:600}header span{font-size:12px;color:#999}main{max-width:1050px;margin:24px auto 48px;padding:0 28px}h1{font-size:30px;line-height:1.3;font-weight:600;letter-spacing:-.6px;margin:14px 0}h2{font-size:19px;font-weight:500}p{max-width:760px}.eyebrow,.badge{font-size:12px;color:#888}.muted{color:#767676;font-size:14px}.card{padding:25px 28px;border:1px solid #e5e5e5;border-radius:16px;background:#fff;min-width:0}.question-row{padding:22px 0;border-bottom:1px solid #eee}.question-row p{margin:6px 0 12px;font-size:16px}.question-row.skipped p{color:#999;text-decoration:line-through}.question-row .actions{margin-top:10px}.row,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.actions{margin:22px 0}button{font:inherit;font-size:14px;border:1px solid #dedede;border-radius:24px;padding:9px 18px;cursor:pointer;background:#fff;color:#303030}button.primary{background:#202123;color:#fff;border-color:#202123}button:hover:not(:disabled){background:#f3f3f3}button.primary:hover{background:#393939}button:disabled{opacity:.35;cursor:default}button.quiet{border-color:transparent;color:#777;padding:5px 10px}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #777;outline-offset:4px}textarea{width:100%;resize:vertical;min-height:90px;font:inherit;padding:13px 18px;border:1px solid #dedede;border-radius:16px;background:#fff}label{cursor:pointer}input[type=checkbox]{accent-color:#202123;margin-right:8px;vertical-align:middle}.notice{font-size:14px;color:#777}.error{color:#b03b32}#message:not(:empty){margin:12px 0;font-size:14px}.grid,.chat-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.answer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85}.selected{background:#202123;color:white;border-color:#202123}progress{width:100%;accent-color:#202123}details{margin:24px 0}summary{cursor:pointer;color:#777;font-size:14px}.footer{position:sticky;bottom:0;background:#fffffff5;padding:16px 0;border-top:1px solid #eee}.footer p{margin:0 0 12px}.badge{font-size:12px}a{color:inherit}nav{display:flex;gap:8px;margin-bottom:30px}nav button{border:0;padding:7px 16px;color:#777}nav button[aria-current="page"]{background:#f0f0f0;color:#202123}.chat-question{margin:24px 0 18px auto;padding:12px 20px;max-width:75%;width:fit-content;background:#f4f4f4;border-radius:22px;white-space:pre-wrap}.chat-grid pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}.chat-grid details{margin-bottom:0}.composer{margin:24px 0}.composer textarea{min-height:75px}.chat-turn{margin-bottom:36px}#step:empty{display:none}@media(max-width:650px){header{padding:16px;flex-wrap:wrap}main{padding:0 16px}.grid,.chat-grid{grid-template-columns:1fr}.card{padding:22px}.chat-question{max-width:90%}h1{font-size:26px}}
+</style></head>
+<body><header><strong>Memory study</strong><span id="saved">Saved on this computer</span></header>
+<main><nav aria-label="Workspace"><button id="evaluationNav">Evaluation</button><button id="chatNav">Chat</button></nav><div class="eyebrow" id="step">Getting ready</div><div id="message" role="status" aria-live="polite"></div><section id="content"></section></main>
+<script>
+const token='__CSRF_TOKEN__', $=id=>document.getElementById(id);let state, position=0, positioned=false, busy=false, dirty=new Set(),draftText=new Map(),editing=new Set(), view=location.hash==='#chat'?'chat':'evaluation', chat=null, chatDraft='';
+function el(tag,text,cls){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x}
+function button(text,fn,primary=false){const b=el('button',text,primary?'primary':'');b.onclick=fn;return b}
+function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':''}
+async function action(path,body={}){if(busy)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Study-Token':token},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error);state=data;if(path==='chat'){chatDraft='';chat=await (await fetch('/api/chat')).json()}if(path==='edit'&&body.question!==undefined){dirty.delete(body.id);draftText.delete(body.id);editing.delete(body.id);}message('');render()}catch(e){if(state)render();message(e.message,true)}finally{busy=false}}
+function intro(title,text){const c=$('content');c.append(el('h1',title),el('p',text));return c}
+function render(){const c=$('content');c.replaceChildren();for(const name of ['evaluation','chat']){const b=$(name+'Nav');b.disabled=false;b.setAttribute('aria-current',view===name?'page':'false')}if(view==='chat'){renderChat();return}$('saved').textContent='Saved locally · '+state.provider+' · '+state.model;$('step').textContent={new:'01 / Prepare',drafting:'01 / Prepare',questions:'02 / Review your questions',approved:'03 / Generate',generating:'03 / Generate',review:'04 / Compare answers',complete:'04 / Compare answers'}[state.phase]||'Progress saved';
+ if(state.phase==='new'||state.phase==='draft_interrupted'){
+ intro('Start your evaluation','We’ll use your conversations to draft 12 questions. Review them here, then compare the answers.');
+ c.append(el('p','Uses your '+state.provider+' API credits.','muted'));
+ 
+ c.append(button(state.phase==='new'?'Prepare my questions':'Resume preparing questions',()=>action('draft'),true));
+ }else if(state.phase==='drafting'||state.phase==='generating'){
+ intro(state.phase==='drafting'?'Finding useful questions…':'Preparing your answer comparisons…',state.progress);
+ c.append(el('p','Your progress is saved. Keep this app running while we prepare your answers.','notice'));
+ }else if(state.phase==='questions'){
+ intro('Review your questions', 'Edit anything that doesn’t fit, or approve them all to continue.');
+ 
+ if(state.questions.length<12)c.append(el('p','We found '+state.questions.length+' questions supported by your conversations. You can continue with a smaller exploratory set; it will not use the full 48-comparison design.','notice'));
+ for(const q of state.questions){
+  const card=el('article',undefined,'question-row'+(q.include?'':' skipped'));card.append(el('div',q.id.replace('H','Question '),'badge'));
+  if(editing.has(q.id)){
+   const ta=el('textarea');ta.value=draftText.get(q.id)??q.question;ta.setAttribute('aria-label','Question '+q.id);ta.oninput=()=>{dirty.add(q.id);draftText.set(q.id,ta.value)};card.append(ta);
+   const controls=el('div',undefined,'actions');controls.append(button('Save',()=>action('edit',{id:q.id,question:ta.value})),button('Cancel',()=>{editing.delete(q.id);dirty.delete(q.id);draftText.delete(q.id);render()}));card.append(controls);
+  }else{
+   card.append(el('p',q.question));const row=el('div',undefined,'actions');
+   const approve=button(q.approved?'Approved':'Approve',()=>action('edit',{id:q.id,approved:!q.approved}));approve.setAttribute('aria-pressed',q.approved?'true':'false');approve.disabled=!q.include;if(q.approved)approve.classList.add('selected');row.append(approve);
+   const edit=button('Edit',()=>{editing.add(q.id);render()});edit.classList.add('quiet');row.append(edit);
+   const replace=button('Replace',()=>action('edit',{id:q.id,replace:true}));replace.classList.add('quiet');replace.disabled=!q.include;row.append(replace);
+   const skip=button(q.include?'Skip':'Include',()=>action('edit',{id:q.id,include:!q.include}));skip.classList.add('quiet');row.append(skip);card.append(row);
+  }c.append(card);
+ }
+ const details=el('details');details.append(el('summary','24 standard questions'));
+ for(const q of state.fixed){const card=el('div',undefined,'question-row');const label=el('label');const box=el('input');box.type='checkbox';box.checked=q.include;box.onchange=()=>action('edit',{id:q.id,include:box.checked});label.append(box,document.createTextNode(q.id+' — '+q.question));card.append(label);details.append(card)}c.append(details);
+ const personalized=state.questions.filter(q=>q.include).length;const count=personalized+state.fixed.filter(q=>q.include).length;const foot=el('div',undefined,'footer');foot.append(el('p',`${count} questions · ${count*4} answers. Uses your ${state.provider} API credits.`,'muted'));
+ if(state.review_protocol==='pairwise-48-v1')foot.append(el('p',count===36?'48 comparisons in two sessions of 24. Approval automatically starts answer generation.':'Reduced exploratory design: one comparison per included question. Approval automatically starts answer generation.','muted'));
+ const start=all=>{if(dirty.size){message('Save edited questions before starting.',true);return}action('approve',{approve_all:all})};const allApproved=state.questions.filter(q=>q.include).every(q=>q.approved);foot.append(button(allApproved?'Continue':'Approve all '+personalized+' & continue',()=>start(!allApproved),true));c.append(foot);
+ }else if(state.phase==='approved'||state.phase==='generation_interrupted'){
+ intro('Your run is saved',state.progress||'The approved questions are ready.');c.append(el('p','Continue where you left off.','muted'));c.append(button('Resume answer generation',()=>action('resume'),true));
+ }else if(state.phase==='review'||state.phase==='complete'){
+ const total=state.reviews.length,done=Object.keys(state.ratings).length;
+ if(!positioned){const pending=state.reviews.findIndex(r=>!state.ratings[r.id]);position=pending<0?0:pending;positioned=true}
+ intro(done===total?'Review complete':'Which answer would you prefer to receive?',`${done} of ${total} comparisons rated. Choices save automatically. Some questions appear more than once to compare different anonymous answer pairs.`);
+ c.append(el('p','Consider usefulness and how accurately the answer reflects your situation. Choose equally preferable when neither is better; choose cannot judge when you cannot assess the pair.','muted'));
+ if(state.review_design==='reduced-exploratory')c.append(el('p','This is a reduced exploratory question set, not the full 48-comparison design.','notice'));
+ if(state.excluded_count)c.append(el('p',state.excluded_count+' questions were excluded because their answer runs were incomplete or unsuitable for scoring.','muted'));
+ const exportButton=button('Download ratings',async()=>{const r=await fetch('/api/ratings');const blob=new Blob([JSON.stringify(await r.json(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download='memory-study-ratings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+ if(!total){c.append(el('p','No complete comparisons are available. Ask the researcher to inspect the private run logs.'),exportButton);return}
+ position=Math.min(position,total-1);const review=state.reviews[position];if(review.session)c.append(el('p','Session '+review.session+' of 2 · You can stop and resume on this computer.','notice'));const progress=el('progress');progress.max=total;progress.value=done;progress.setAttribute('aria-label','Comparisons rated');c.append(progress,el('p',`Comparison ${position+1} of ${total}`,'badge'),el('h2',review.question));const grid=el('div',undefined,'grid');for(const side of ['A','B']){const card=el('article',undefined,'card');card.append(el('div','Answer '+side,'eyebrow'),el('div',review.answers[side],'answer'));grid.append(card)}c.append(grid);const choices=el('div',undefined,'actions');for(const [v,label]of (state.review_protocol==='pairwise-48-v1'?[['A','Prefer A'],['B','Prefer B'],['tie','Equally preferable'],['skip','Cannot judge / skip']]:[['A','Prefer A'],['B','Prefer B'],['neutral','Neutral']])){const b=button(label,()=>action('rate',{id:review.id,preference:v}));if(state.ratings[review.id]?.preference===v)b.classList.add('selected');b.setAttribute('aria-pressed',state.ratings[review.id]?.preference===v?'true':'false');choices.append(b)}c.append(choices);const nav=el('div',undefined,'actions');const prev=button('Previous',()=>{position--;render()});prev.disabled=position===0;const boundary=position<total-1&&review.session&&state.reviews[position+1].session!==review.session;if(boundary)c.append(el('p','End of this session. Take a break; your choices are saved. Return here when you’re ready for session 2.','notice'));const next=button(boundary?'Begin session 2':'Next',()=>{position++;render()},true);next.disabled=position===total-1||!state.ratings[review.id];nav.append(prev,next,exportButton);c.append(nav,el('p','Your choices are saved on this computer. Downloading ratings does not submit them to anyone.','muted'));
+ }
+ if(state.error)message(state.error,true);
+}
+function renderChat(){
+ $('step').textContent='Explore your memory';$('saved').textContent='Saved locally · '+state.provider+' · '+state.model;
+ const c=intro('Ask your memory','Compare four answers to your question. Each question starts fresh.');
+ 
+ const form=el('form',undefined,'composer');const input=el('textarea');input.value=chatDraft;input.placeholder='What would you like to reflect on?';input.setAttribute('aria-label','Chat question');input.oninput=()=>chatDraft=input.value;
+ const running=chat?.status==='running';const pendingJob=state.job_busy||chat?.busy;const submit=button(running?'Generating answers…':'Compare four answers',null,true);submit.type='submit';submit.disabled=!!pendingJob;
+ form.onsubmit=e=>{e.preventDefault();if(chatDraft.trim()&&!pendingJob)action('chat',{question:chatDraft})};input.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();form.requestSubmit()}};
+ form.append(input,el('p','Uses your '+state.provider+' API credits.','muted'),submit);c.append(form);
+ if(pendingJob&&!running)c.append(el('p','Evaluation preparation is running. You can browse chat history while it finishes.','notice'));
+ if(running)c.append(el('p','Generating four answers for: '+chat.pending,'notice'));
+ if(chat?.error)c.append(el('p',chat.error,'error'));
+ const labels={no_memory:'No memory',goals_rationale:'Goals + rationales',no_clustering:'No clustering',goals_only:'Goals only'};
+ for(const turn of [...(chat?.turns||[])].reverse()){
+  const section=el('section',undefined,'chat-turn');section.append(el('div',turn.question,'chat-question'));const grid=el('div',undefined,'chat-grid');
+  for(const a of turn.answers){const card=el('article',undefined,'card');card.append(el('div',labels[a.condition]||a.condition,'eyebrow'),el('div',a.answer||(a.error?'This answer could not be generated.':'No answer returned.'),'answer'));const details=el('details');const r=a.retrieval;details.append(el('summary',`${a.calls.length} calls · ${a.latency_s}s`+(r?` · ${r.included_ids.length} memories`:'')),el('pre',JSON.stringify({flags:a.flags,retrieval:r,usage:a.usage},null,2)));card.append(details);grid.append(card)}section.append(grid);c.append(section)
+ }
+ if(!chat?.turns?.length&&!running)c.append(el('p','Your comparisons will appear here. Switch to Evaluation whenever you’re ready to review questions or rate answers.','muted'));
+}
+async function switchView(next){view=next;location.hash=next;message('');if(view==='chat'){try{chat=await (await fetch('/api/chat')).json()}catch(e){message('Could not load chat history.',true)}}if(state)render()}
+$('chatNav').onclick=()=>switchView('chat');$('evaluationNav').onclick=()=>switchView('evaluation');
+window.addEventListener('hashchange',()=>{const next=location.hash==='#chat'?'chat':'evaluation';if(next!==view)switchView(next)});
+async function poll(){try{if(!busy&&(!state||state.job_busy||['drafting','generating'].includes(state.phase)||chat?.status==='running'||chat?.busy)){
+ const r=await fetch('/api/state');if(!r.ok)throw Error('Unable to load this study');state=await r.json();
+ if(view==='chat'||chat?.status==='running'||chat?.busy)chat=await (await fetch('/api/chat')).json();render()
+ }}catch(e){message('Connection lost. Restart the local server with the same command to resume.',true)}setTimeout(poll,2000)}
+window.addEventListener('beforeunload',e=>{if(dirty.size){e.preventDefault();e.returnValue=''}});poll();
+</script></body></html>
