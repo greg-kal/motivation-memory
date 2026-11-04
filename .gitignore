@@ -12,3 +12,6 @@ evals/review/reviews/
 .venv/
 pipeline/conditions.local.json
 pipeline/logs/
+
+# Personal research report (keep outside version control).
+docs/retrieval-framework-report.docx
