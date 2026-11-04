@@ -38,7 +38,7 @@ Private files include `state.json`, `drafts/`, `draft-calls.jsonl`, `cases.final
 
 ## Research limits
 
-Participant approval establishes relevance only. Automatically proposed evidence/rubrics remain **researcher-review pending**, especially after edits. These are approved development cases, not automatically validated held-out cases. Fixed questions retain their draft rubric fields. Researcher approval, held-out separation, reason-language leakage audits for derived goals-only memory, and aggregate analysis remain separate work.
+Participant approval establishes relevance only. Automatically proposed evidence/rubrics remain **researcher-review pending**, especially after edits. These are approved development cases, not automatically validated held-out cases. Fixed questions retain their draft rubric fields. Researcher approval, held-out separation, reason-language leakage audits for derived goals-only memory, and confirmatory analysis remain separate work. Local exploratory aggregate reports and a live rating watcher are available in [Aggregate reports](ANALYSIS.md).
 
 The drafting pool is shuffled deterministically and exact duplicate questions are removed; topical diversity and the absence of rationale leakage still need human review. Replacement selects another unused validated draft, not a new paid generation call. Question IDs are assigned within this study and do not assert coverage of every original H-pattern.
 

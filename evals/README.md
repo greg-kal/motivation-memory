@@ -4,6 +4,8 @@ For the combined Chat + Evaluation app (`python -m pipeline.app`), including aut
 
 Start with the [repo-wide setup and walkthrough](../README.md). It covers cloning, Claude skill invocation on your own exports, question drafting and validation, answer generation, and local review. No hosted-site permission is required.
 
+For local aggregate statistics, graphs, and an independent watcher that works with a running evaluation, see [Aggregate reports](ANALYSIS.md).
+
 ## Tools
 
 - `init_participant.py`: creates an ignored private workspace and audits completed stores; no model calls.
