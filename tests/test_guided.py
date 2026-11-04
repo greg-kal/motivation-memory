@@ -100,6 +100,68 @@ class GuidedTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.study.approve(True)
 
+    def draft_reply(self, text, stop='end_turn'):
+        return NS(content=[NS(type='text', text=text)], stop_reason=stop,
+                  model='test-model', usage=NS(model_dump=lambda: {'input_tokens': 1}))
+
+    def test_invalid_candidate_logged_without_discarding_valid_sibling(self):
+        bad = self.candidate('A private rejected question?')
+        bad['evidence'][0]['excerpt'] = 'fabricated private quote'
+        responses = []
+        def create(**kw):
+            responses.append(kw)
+            return self.draft_reply(json.dumps({'candidates': [bad, self.candidate()]}))
+        self.study.client_factory = lambda: NS(messages=NS(create=create))
+        self.study.draft()
+        self.assertEqual(len(responses), 1)
+        self.assertEqual(len(self.study.state['questions']), 1)
+        audit = guided.load_log(self.study.out/'draft-rejections.jsonl')
+        self.assertEqual(audit[0]['action'], 'skip_candidate')
+        self.assertEqual(audit[0]['chunk_number'], 1)
+        self.assertEqual(audit[0]['candidate'], bad)
+        self.assertIn('verbatim', audit[0]['reason'])
+        self.assertNotIn('fabricated private quote', json.dumps(self.study.public()))
+        self.study.draft()
+        self.assertEqual(len(responses), 1)
+        self.assertEqual(len(guided.load_log(self.study.out/'draft-rejections.jsonl')), 1)
+
+    def test_unusable_batch_retries_then_logs_skips_and_continues(self):
+        self.study.chunks = self.study.chunks * 2
+        responses = []
+        def create(**kw):
+            responses.append(kw)
+            return self.draft_reply('not JSON' if len(responses) <= 3 else json.dumps({'candidates': [self.candidate()]}))
+        self.study.client_factory = lambda: NS(messages=NS(create=create))
+        self.study.draft()
+        self.assertEqual(len(responses), 4)
+        self.assertEqual(self.study.state['phase'], 'questions')
+        self.assertEqual(len(self.study.state['questions']), 1)
+        self.assertEqual(guided.read(self.study.out/'drafts/0000.json'), [])
+        audit = guided.load_log(self.study.out/'draft-rejections.jsonl')
+        self.assertEqual([r['action'] for r in audit], ['retry_batch', 'retry_batch', 'skip_batch'])
+        self.assertEqual(audit[-1]['response'], 'not JSON')
+        self.study.draft()
+        self.assertEqual(len(responses), 4)
+
+    def test_all_bad_candidates_are_cached_and_do_not_get_approved(self):
+        self.study.client_factory = lambda: NS(messages=NS(create=lambda **kw: self.draft_reply(
+            json.dumps({'candidates': [None, {'question': 'Missing evidence?'}]}))))
+        self.study.draft()
+        self.assertEqual(self.study.state['phase'], 'questions')
+        self.assertEqual(self.study.state['questions'], [])
+        self.assertEqual(self.study.public()['draft_skipped'], 2)
+        with self.assertRaisesRegex(ValueError, 'No supported'):
+            self.study.approve(True)
+
+    def test_transport_error_is_not_silently_skipped(self):
+        import anthropic
+        def create(**kw):
+            raise anthropic.APIConnectionError(request=None)
+        self.study.client_factory = lambda: NS(messages=NS(create=create))
+        self.study._job('draft')
+        self.assertEqual(self.study.state['phase'], 'draft_interrupted')
+        self.assertFalse((self.study.out/'drafts/0000.json').exists())
+
     def test_generation_uses_all_conditions_and_resumes_without_paid_repetition(self):
         self.ready()
         self.study.approve(True)

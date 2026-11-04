@@ -87,28 +87,38 @@ The parser's own exclusions/cutoff/truncation still apply and are disclosed in t
     return chunks
 
 
-def checked_candidates(reply, chunk):
+def check_candidate(item, chunk):
+    if not isinstance(item, dict) or not valid_question(item.get('question')):
+        raise ValueError('Invalid question or unresolved placeholder')
+    for field in ('acceptable_behavior', 'success_criteria'):
+        if not isinstance(item.get(field), list) or not item[field] or not all(isinstance(x, str) and x.strip() for x in item[field]):
+            raise ValueError('Missing proposed rubric')
+    evidence = item.get('evidence')
+    if not isinstance(evidence, list) or not evidence:
+        raise ValueError('Missing evidence')
+    for e in evidence:
+        if not isinstance(e, dict) or not isinstance(e.get('excerpt'), str) or not e['excerpt'].strip():
+            raise ValueError('Missing excerpt')
+        if not any(m['ref'] == e.get('ref') and ' '.join(e['excerpt'].split()) in ' '.join(m['text'].split()) for m in chunk):
+            raise ValueError('Evidence is not verbatim user text in this history chunk')
+    return {k: copy.deepcopy(item.get(k, [])) for k in
+            ('question', 'evidence', 'acceptable_behavior', 'success_criteria', 'unsupported_assumptions')}
+
+
+def checked_candidates(reply, chunk, rejected=None):
+    """Validate strictly; with a rejection collector, isolate invalid candidates."""
     obj = tinker.parse_json(reply)
     raw = obj.get('candidates') if isinstance(obj, dict) else None
     if not isinstance(raw, list) or len(raw) > 3:
         raise ValueError('Expected at most three candidate questions')
     result = []
-    for item in raw:
-        if not isinstance(item, dict) or not valid_question(item.get('question')):
-            raise ValueError('Invalid question or unresolved placeholder')
-        for field in ('acceptable_behavior', 'success_criteria'):
-            if not isinstance(item.get(field), list) or not item[field] or not all(isinstance(x, str) and x.strip() for x in item[field]):
-                raise ValueError('Missing proposed rubric')
-        evidence = item.get('evidence')
-        if not isinstance(evidence, list) or not evidence:
-            raise ValueError('Missing evidence')
-        for e in evidence:
-            if not isinstance(e, dict) or not isinstance(e.get('excerpt'), str) or not e['excerpt'].strip():
-                raise ValueError('Missing excerpt')
-            if not any(m['ref'] == e.get('ref') and ' '.join(e['excerpt'].split()) in ' '.join(m['text'].split()) for m in chunk):
-                raise ValueError('Evidence is not verbatim user text in this history chunk')
-        result.append({k: copy.deepcopy(item.get(k, [])) for k in
-                       ('question', 'evidence', 'acceptable_behavior', 'success_criteria', 'unsupported_assumptions')})
+    for index, item in enumerate(raw):
+        try:
+            result.append(check_candidate(item, chunk))
+        except ValueError as error:
+            if rejected is None:
+                raise
+            rejected.append({'candidate_number': index+1, 'reason': str(error), 'candidate': item})
     return result
 
 
@@ -174,6 +184,7 @@ class Study:
             s = self.state
             return {'phase': s['phase'], 'progress': s['progress'], 'error': s['error'],
                     'review_protocol': s['review_protocol'], 'review_design': s.get('review_design'),
+                    'draft_skipped': s.get('draft_skipped', 0),
                     'job_busy': bool(self.worker and self.worker.is_alive()),
                     'provider': tinker.PROVIDER, 'model': self.settings.model,
                     'evaluation_date': s['spec']['evaluation_date'], 'history_chunks': len(self.chunks),
@@ -246,6 +257,13 @@ class Study:
             self.state['progress'] = text
             self.save()
 
+    def log_draft_rejection(self, chunk, attempt, **details):
+        # Private audit only: rejected candidates/replies may contain personal text.
+        with (self.out/'draft-rejections.jsonl').open('a') as f:
+            f.write(json.dumps({'at': datetime.now(timezone.utc).isoformat(),
+                                'chunk_number': chunk+1, 'attempt_number': attempt+1,
+                                **details}, ensure_ascii=False)+'\n')
+
     def draft(self):
         client = self.client_factory()
         candidates = []
@@ -270,11 +288,18 @@ class Study:
                 try:
                     if response.stop_reason != 'end_turn':
                         raise ValueError('Draft response did not finish normally')
-                    accepted = checked_candidates(text, chunk)
+                    rejected = []
+                    accepted = checked_candidates(text, chunk, rejected=rejected)
+                    for item in rejected:
+                        self.log_draft_rejection(i, attempt, action='skip_candidate', **item)
                     break
                 except ValueError as error:
+                    self.log_draft_rejection(i, attempt,
+                                             action='skip_batch' if attempt == 2 else 'retry_batch',
+                                             reason=str(error), response=text, stop_reason=response.stop_reason)
                     if attempt == 2:
-                        raise
+                        accepted = []
+                        break
                     messages += [{'role': 'assistant', 'content': text or '{}'},
                                  {'role': 'user', 'content': f'Repair the complete JSON: {error}'}]
             write(path, accepted)
@@ -292,7 +317,9 @@ class Study:
             self.state['used'] = list(range(min(12, len(unique))))
             self.state['questions'] = [{**q, 'id': f'H{i+1:02d}', 'approved': False, 'include': True,
                                        'original_question': q['question']} for i, q in enumerate(unique[:12])]
-            self.state.update(phase='questions', progress=f'{len(self.state["questions"])} supported questions ready for review.')
+            skipped = sum(r['action'].startswith('skip_') for r in load_log(self.out/'draft-rejections.jsonl'))
+            self.state.update(phase='questions', error=None, draft_skipped=skipped,
+                              progress=f'{len(self.state["questions"])} supported questions ready for review.')
             self.save()
 
     def edit(self, payload):

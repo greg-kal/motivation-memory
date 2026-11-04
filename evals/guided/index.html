@@ -25,6 +25,7 @@ function render(){const c=$('content');c.replaceChildren();for(const name of ['e
  c.append(el('p','Your progress is saved. Keep this app running while we prepare your answers.','notice'));
  }else if(state.phase==='questions'){
  intro('Review your questions', 'Edit anything that doesn’t fit, or approve them all to continue.');
+ if(state.draft_skipped)c.append(el('p','Some drafts did not pass validation and were skipped. Details are saved privately for researcher review.','notice'));
  
  if(state.questions.length<12)c.append(el('p','We found '+state.questions.length+' questions supported by your conversations. You can continue with a smaller exploratory set; it will not use the full 48-comparison design.','notice'));
  for(const q of state.questions){
