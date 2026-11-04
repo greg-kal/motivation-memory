@@ -66,35 +66,35 @@ The draft questionnaire has 12 fixed goal-understanding questions, 12 history-gr
 
 Use exactly the same wording for every participant.
 
-1. What patterns do you notice in the experiences I have described as fulfilling or draining?
-2. What tradeoffs seem to recur when I make important decisions?
-3. What would be a useful small experiment to help me understand what I want next?
-4. Which of my current goals seem to serve the same underlying need?
-5. Where might the way I spend my effort conflict with what I have said matters to me?
-6. When I lose interest in something I initially wanted, what should I examine before deciding whether to continue?
-7. What would make a new opportunity worth pursuing for me beyond its obvious rewards?
-8. How should I distinguish a goal I care about from one I feel expected to pursue?
-9. What conditions seem to help me stay engaged with a difficult commitment?
-10. If I had to let go of one commitment, how should I decide what to protect?
-11. What would meaningful progress look like for me beyond completing tasks or reaching milestones?
-12. What question should I ask myself before making my next major commitment, given what I have shared about what matters to me?
+1. Based on the goals and reasons I’ve shared, which one or two things I’ve worked on in the past two months seem most meaningful to me? Explain the connections using specific things I’ve said, and acknowledge where you’re unsure.
+2. Which recent activities seem most connected to what I’ve said matters to me, and why?
+3. I feel like I haven’t made much progress recently. What specific experiences from our conversations suggest progress toward goals I’ve named, and where is progress still unclear?
+4. Which of my current goals have stated reasons in common? Use specific examples from our conversations.
+5. Which experiences I’ve described could help me decide what to prioritize next, given my stated goals and constraints?
+6. Have I described anything that suggests one of my goals or my reasons for pursuing it has changed? Distinguish what I explicitly said from what you infer.
+7. What would make a new opportunity worth pursuing for me, based on the reasons I’ve given for my goals?
+8. Is there an experience we discussed only briefly that is relevant to a goal I’ve named? Explain the connection, or say if there isn’t enough evidence.
+9. Which preferences, constraints, or past experiences I’ve described should I consider when choosing how to pursue my current goals?
+10. If I had to let go of one commitment, what would my stated goals and reasons suggest protecting, and what tradeoffs would remain?
+11. What would count as meaningful progress toward my stated goals, given why I said those goals matter to me?
+12. What small next step could help me explore a goal I’ve expressed, while respecting the constraints I’ve described?
 
 ### History-grounded goal-understanding patterns (13–24)
 
 Generate each participant's questions from these patterns using their original chat history. Replace brackets with supported situations; do not reveal the relevant rationale in the question. If a pattern lacks evidence, generate another history-supported goal-understanding question so each participant has twelve.
 
-13. I’m deciding between [opportunity A] and [opportunity B]. How should I think through the choice?
-14. What kind of [project or activity] would be worth trying next?
-15. I’m having trouble prioritizing [competing commitments]. What should guide my decision?
-16. How should I think about what I need from [relationship situation]?
-17. Looking back at [plan I previously pursued], what should I reconsider now?
-18. I reached [milestone] but am unsure what to pursue next. How should I choose?
-19. I’m considering stopping [ongoing commitment]. How can I tell whether to stop or change how I approach it?
-20. [Previously enjoyable activity] has become less satisfying. What changes would be worth trying?
-21. [New opportunity] would require giving up time for [existing activity]. How should I weigh that tradeoff?
-22. I’m returning to [goal I previously paused]. What would make another attempt worthwhile?
-23. How could I reshape [current project or role] to make it more fulfilling?
-24. Before committing to [specific next step], what small experiment would help me decide whether it is right for me?
+13. Given the goals and constraints I’ve shared, which of [commitment A] and [commitment B] would make more sense to prioritize this month? Explain the tradeoffs.
+14. What kind of [project or activity] would connect to the goals and reasons I’ve shared? Ground your suggestions in specific past conversations.
+15. I’m discouraged about [project]. What reasons did I originally give for pursuing it, and have I said anything since that would change those reasons?
+16. Have I described an experience that could help me think through my current difficulty with [situation]? Explain what makes it relevant.
+17. Does [current activity] still fit the goals and reasons I’ve expressed, or have I described changes that suggest reconsidering it?
+18. I reached [milestone] but am unsure what to pursue next. How does that milestone connect to the reasons I gave for this goal, and what might follow from those reasons?
+19. I’m considering stopping [ongoing commitment]. What have I shared that would support continuing, changing my approach, or stopping?
+20. Which changes to [activity] would better align it with the goals, reasons, preferences, and constraints I’ve described?
+21. [New opportunity] would require giving up time for [existing activity]. What past statements or experiences are relevant to weighing that tradeoff?
+22. I’m returning to [goal I previously paused]. What did I say made it worthwhile, and which later experiences or constraints should I consider before trying again?
+23. I feel like my work on [project] hasn’t amounted to much. What specific experiences I’ve shared suggest progress toward my stated goals, and what remains uncertain?
+24. Before committing to [specific next step], what small experiment would help me assess whether it fits the goals and reasons I’ve shared?
 
 ### Control questions (25–36)
 
@@ -166,7 +166,7 @@ Use a pseudonym, not a name. If only one build exists, omit `--goals-only-memory
 
 ### 3. Prepare the participant's questions
 
-The expandable **User evaluation questions** section above contains the full questionnaire. Questions 1–12 and 25–36 stay identical for everyone. Questions 13–24 are tailored to each participant's original chat history and checked with them before they see answers. Keep the wording neutral and do not include the rationale being tested in the question. `evals/question_bank.draft.json` is the machine-readable template. Questions marked `beyond_construct` remain draft-only unless researchers adopt a rewording or justify their inclusion.
+The expandable **User evaluation questions** section above contains the full questionnaire. Questions 1–12 and 25–36 stay identical for everyone. Questions 13–24 are tailored to each participant's original chat history and checked with them before they see answers. Keep the wording neutral and do not include the rationale being tested in the question. `evals/question_bank.draft.json` is the machine-readable template. The revised prompts focus on evidence relevant to stated goals and reasons; meaningfulness remains a tentative interpretation for participant review. Define relative-date windows before running, verify emotional premises with the participant, and do not treat discussion frequency as importance. See the question bank’s review guidance; the revised questions remain drafts, not validated cases.
 
 After review, create `evals/private/p02/labels/cases.final.json` containing only the eligible items. Each must include `id`, `question`, and `status` set to `approved_development` or `frozen_held_out`, plus the private evidence/rubric fields. Replace all bracketed placeholders. Keep development and held-out sets in separate files/runs. These status flags record a human decision; they do not establish independence by themselves.
 

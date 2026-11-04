@@ -79,10 +79,12 @@ class LocalWorkflowTest(unittest.TestCase):
         self.assertEqual(sum('[' in r['question'] for r in rows[:12]+rows[24:]),1)
         self.assertTrue(all(r.get('construct_fit') in {'in_scope','beyond_construct'} for r in rows[:24]))
         self.assertTrue(all(isinstance(r.get('construct_note'),str) and r['construct_note'] for r in rows[:24]))
-        self.assertEqual({r['id'] for r in rows[:24] if r['construct_fit']=='beyond_construct'},
-                         {'S04','S05','S06','S08','S09','H08'})
-        self.assertTrue(all(r.get('suggested_rewording') for r in rows[:24]
-                            if r['construct_fit']=='beyond_construct'))
+        self.assertTrue(all(r['construct_fit']=='in_scope' for r in rows[:24]))
+        self.assertTrue(all(r['status']=='draft_fixed_prompt' for r in rows[:12]))
+        self.assertTrue(all('[' in r['question'] for r in rows[12:24]))
+        for name in ('evals/question_bank.draft.md', 'README.md'):
+            text=(Path(__file__).parents[1]/name).read_text()
+            self.assertTrue(all(r['question'] in text for r in rows), name)
         self.assertTrue(all('success_criteria' in r for r in rows))
 
     def test_deprecated_cli_flags_resolve_to_current_inputs(self):
