@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Memory cluster review (2026-11-22)
+
+- Added `evals.memory_viz`, a local, read-only browser for a built goals+rationales memory. It shows clusters, goal → reason structure, evidence and revisions. It collects per-memory accuracy, per-cluster coherence, naming and misplacement feedback, and overall feedback, saved privately per memory-build fingerprint. `--static` writes a standalone page.
+
 ### Automated study workflow (2026-11-04)
 
 - Replaced the participant setup docs with the virtual-environment and Tinker API workflow; Claude Code, manual paired bundles and two independent memory builds are no longer the recommended path.

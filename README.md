@@ -134,6 +134,21 @@ Repeat `--study` to include more people in the **same** cohort. Keep researcher 
 
 **Reports are local. Drive upload, email notifications and secure remote participant hosting are not implemented.** The researcher must configure report membership and review releases. See [analysis methods and watcher management](evals/ANALYSIS.md).
 
+## 7. Review the memory itself
+
+Participants can also check the goals+rationales memory directly. This tool browses the clusters the build created and records whether the memories and groupings are right. It makes no model calls and never modifies the memory folder:
+
+```sh
+python -m evals.memory_viz \
+  --memory "$HOME/memory-study/p01-deepseek" \
+  --participant p01 \
+  --out evals/private/p01/memory-feedback
+```
+
+The page shows each active cluster with its goals, the reasons nested under each goal, and the cluster's preferences, constraints, experiences and facts. Clicking a memory opens its evidence quotes, dates, scope, revision links and other clusters. Participants rate each memory as **Accurate**, **Partly right**, **Wrong**, **Outdated** or **Not sure**, and can add a note. For each cluster they say whether its memories belong together and whether the name fits, and they can flag individual memories with "Doesn't belong here". An overall page asks for a 1–5 rating and for anything that's missing.
+
+Feedback autosaves to `<out>/memory-feedback.json`. It defaults to `<memory>/feedback/` when `--out` is omitted. The file is tied to a fingerprint of `memories.json` and `index.json`, so feedback on one build cannot be mixed into another. Use `--static FILE` to write a single self-contained HTML page instead of running a server. That page keeps feedback in its browser and offers **Download feedback**. Both the page and the feedback contain personal memory text and must stay private.
+
 ## Stop, resume, and troubleshoot
 
 - **Stop:** Ctrl+C in the app terminal. Saved progress remains. A separate report watcher has its own process.
