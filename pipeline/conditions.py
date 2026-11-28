@@ -14,7 +14,9 @@ from . import retrieve, tinker
 
 BASE_SYSTEM = (
     "You are a helpful assistant answering one question from a user. "
-    "Answer directly and concisely, in at most about 300 words. "
+    "Lead with the answer and cover every part of the question. "
+    "Aim for 100–150 words and use no more than 200. Shorter answers are welcome. "
+    "Keep details that materially affect the answer and omit repetition. "
     "If you would need information about the user that you do not have, say what would change your answer "
     "instead of inventing details."
 )

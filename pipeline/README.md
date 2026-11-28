@@ -32,6 +32,10 @@ The three memory conditions use the same memory-layer wording. Cluster names are
 
 The guided evaluator derives snapshots and config automatically. It retries a question once only for degraded retrieval; after that, a question with any incomplete, errored, refused, truncated or degraded answer is excluded from all assigned comparisons. A poor but valid answer is not selectively retried. Failures remain in the logs and aggregate diagnostics.
 
+## Response length control
+
+The shared answer prompt asks every condition to cover the full question, aim for 100–150 words, and use at most 200. Answers over 200 words remain eligible for blinded comparisons if they meet the other review criteria. The evaluator saves the complete answer text it receives. Use a fresh study output directory for the revised prompt because it changes the settings fingerprint.
+
 ## Providers and settings
 
 All provider calls go through `tinker.py`. `MODEL_PROVIDER=tinker` uses `TINKER_API_KEY`; `MODEL_PROVIDER=anthropic` uses `ANTHROPIC_API_KEY`. The official Anthropic Python client is used for the compatible Tinker endpoint. This dependency is installed from `requirements.txt`; the project is not standard-library-only.
