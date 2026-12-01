@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Memory tab in the study app (2026-12-01)
+
+- The study app now has a **Memory** tab beside Evaluation and Chat that embeds the memory cluster browser; its feedback saves to `<study-dir>/memory-feedback.json`. Rating behavior is unchanged.
+- Added a fictional demo memory (`examples/demo/`) and a no-save demo of the rating screen and Memory tab.
+
 ### Memory cluster review (2026-11-22)
 
 - Added `evals.memory_viz`, a local, read-only browser for a built goals+rationales memory. It shows clusters, goal → reason structure, evidence and revisions. It collects per-memory accuracy, per-cluster coherence, naming and misplacement feedback, and overall feedback, saved privately per memory-build fingerprint. `--static` writes a standalone page.

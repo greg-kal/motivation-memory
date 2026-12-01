@@ -1,0 +1,101 @@
+{
+  "clusters": [
+    {
+      "id": "general",
+      "name": "General",
+      "description": "Cross-cutting constraints and facts that apply across goals.",
+      "members": [
+        "m_0032",
+        "m_0033",
+        "m_0034"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "c_career",
+      "name": "Career change",
+      "description": "Moving from backend engineering into product design: motivations, preferred path, training and portfolio.",
+      "members": [
+        "m_0001",
+        "m_0002",
+        "m_0003",
+        "m_0004",
+        "m_0005",
+        "m_0006",
+        "m_0007",
+        "m_0008",
+        "m_0022",
+        "m_0026",
+        "m_0032"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "c_running",
+      "name": "Running & health",
+      "description": "Half-marathon training, why running matters, injury limits and scheduling preferences.",
+      "members": [
+        "m_0009",
+        "m_0010",
+        "m_0011",
+        "m_0012",
+        "m_0013",
+        "m_0014"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "c_spanish",
+      "name": "Learning Spanish",
+      "description": "Becoming conversational before visiting a partner's family: motivation, study style and time available.",
+      "members": [
+        "m_0015",
+        "m_0016",
+        "m_0017",
+        "m_0018",
+        "m_0019",
+        "m_0020",
+        "m_0032"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "c_money",
+      "name": "Savings",
+      "description": "Emergency-fund goal, why it matters now, saving style and monthly budget.",
+      "members": [
+        "m_0021",
+        "m_0022",
+        "m_0023",
+        "m_0024"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "c_creative",
+      "name": "Art & illustration",
+      "description": "A picture book for a niece, watercolor practice and side ideas for selling art.",
+      "members": [
+        "m_0025",
+        "m_0026",
+        "m_0027",
+        "m_0028",
+        "m_0029",
+        "m_0030",
+        "m_0031"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "c_side_income",
+      "name": "Side income",
+      "description": "Ideas for earning money from hobbies.",
+      "members": [
+        "m_0030",
+        "m_0031"
+      ],
+      "status": "merged",
+      "merged_into": "c_creative"
+    }
+  ]
+}

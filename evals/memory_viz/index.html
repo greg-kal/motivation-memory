@@ -147,6 +147,8 @@ blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--border);bac
 
 <script>
 const DATA = /*__MEMORY_DATA__*/null;
+// Embedded in the always-light study app (Memory tab): match its theme.
+if (window.self !== window.top) document.documentElement.dataset.theme = 'light';
 const TYPES = ['goal','rationale','preference','constraint','event','fact'];
 const TYPE_LABEL = {goal:'Goals',rationale:'Reasons',preference:'Preferences',constraint:'Constraints',event:'Experiences',fact:'Facts'};
 const RATINGS = [['accurate','Accurate'],['partly','Partly right'],['wrong','Wrong'],['outdated','Outdated'],['unsure','Not sure']];

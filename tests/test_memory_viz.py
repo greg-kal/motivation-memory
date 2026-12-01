@@ -74,6 +74,37 @@ class MemoryVizTest(unittest.TestCase):
         self.assertNotIn('/*__MEMORY_DATA__*/null', page)
         self.assertIn('"mode": "static"', page)
 
+    def test_study_server_memory_tab_saves_into_study_folder(self):
+        import io
+        from types import SimpleNamespace as NS
+        from evals import guided_server
+        study = NS(memory=self.memory, out=self.tmp / 'study', state={'spec': {'participant': 'p01'}})
+        store = guided_server.memory_store(study)
+        self.assertEqual(store.path, self.tmp / 'study' / memory_viz.FEEDBACK_FILE)
+        body = json.dumps({**memory_viz.empty_feedback(self.view), 'overall': {'rating': 5}}).encode()
+
+        class Request:
+            server = NS(server_port=1234)
+            token, memory, path = 'tok', store, '/memory'
+            headers = {'Host': '127.0.0.1:1234'}
+            local_host = guided_server.Handler.local_host
+            save_memory_feedback = guided_server.Handler.save_memory_feedback
+            def send(self, status, body, kind=None, frame_ancestors=None):
+                self.result = (status, body, frame_ancestors)
+        request = Request()
+        guided_server.Handler.do_GET(request)
+        self.assertEqual((request.result[0], request.result[2]), (200, "'self'"))
+        self.assertIn(b'"mode": "server"', request.result[1])
+        request.path, request.rfile = '/api/feedback', io.BytesIO(body)
+        request.headers = {**request.headers, 'Origin': 'http://127.0.0.1:1234', 'X-Feedback-Token': 'tok',
+                           'Content-Length': str(len(body))}
+        guided_server.Handler.do_POST(request)
+        self.assertEqual(request.result[0], 200)
+        self.assertEqual(json.loads(store.path.read_text())['participant'], 'p01')
+        request.headers['X-Feedback-Token'] = 'wrong'
+        guided_server.Handler.do_POST(request)
+        self.assertEqual(request.result[0], 403)
+
 
 if __name__ == '__main__':
     unittest.main()

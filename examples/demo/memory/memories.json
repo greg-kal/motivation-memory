@@ -1,0 +1,1029 @@
+{
+  "m_0001": {
+    "type": "goal",
+    "support": "explicit",
+    "scope": [
+      "career"
+    ],
+    "content": "Wants to move from backend engineering into product design within the next year.",
+    "evidence": [
+      {
+        "conv": "conv-021",
+        "msg": "021-1",
+        "date": "2026-03-04",
+        "excerpt": "I really want to switch into product design, ideally within a year",
+        "role": "user"
+      },
+      {
+        "conv": "conv-047",
+        "msg": "047-2",
+        "date": "2026-06-18",
+        "excerpt": "still set on design, I've started telling my manager",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0001",
+    "last_supported_at": "2026-06-18",
+    "revision": {
+      "supersedes": [
+        "m_0002"
+      ],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0002": {
+    "type": "goal",
+    "support": "explicit",
+    "scope": [
+      "career"
+    ],
+    "content": "Aims to be promoted to senior backend engineer this cycle.",
+    "evidence": [
+      {
+        "conv": "conv-003",
+        "msg": "003-1",
+        "date": "2026-01-12",
+        "excerpt": "my big goal this year is making senior",
+        "role": "user"
+      }
+    ],
+    "status": "superseded",
+    "valid_from": null,
+    "valid_until": "2026-03-04",
+    "id": "m_0002",
+    "last_supported_at": "2026-01-12",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": "m_0001",
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0003": {
+    "type": "rationale",
+    "support": "explicit",
+    "scope": [
+      "career",
+      "finances"
+    ],
+    "content": "Wanted the raise and recognition that come with a senior title.",
+    "evidence": [
+      {
+        "conv": "conv-003",
+        "msg": "003-1",
+        "date": "2026-01-12",
+        "excerpt": "the raise would be nice and honestly I want the title",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0003",
+    "last_supported_at": "2026-01-12",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0002"
+    ]
+  },
+  "m_0004": {
+    "type": "rationale",
+    "support": "explicit",
+    "scope": [
+      "career"
+    ],
+    "content": "Finds the most satisfying part of the job is talking to users and shaping what gets built.",
+    "evidence": [
+      {
+        "conv": "conv-021",
+        "msg": "021-1",
+        "date": "2026-03-04",
+        "excerpt": "the best days are when I'm sitting in on user interviews",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0004",
+    "last_supported_at": "2026-03-04",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0001"
+    ]
+  },
+  "m_0005": {
+    "type": "rationale",
+    "support": "inferred",
+    "scope": [
+      "career",
+      "wellbeing"
+    ],
+    "content": "Feels drained by on-call work and wants a role with more predictable hours.",
+    "evidence": [
+      {
+        "conv": "conv-029",
+        "msg": "029-1",
+        "date": "2026-04-02",
+        "excerpt": "another 3am page, I can't keep doing this",
+        "role": "user"
+      },
+      {
+        "conv": "conv-033",
+        "msg": "033-2",
+        "date": "2026-04-15",
+        "excerpt": "design teams here don't do on-call, which honestly matters to me",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0005",
+    "last_supported_at": "2026-04-15",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0001"
+    ]
+  },
+  "m_0006": {
+    "type": "preference",
+    "support": "explicit",
+    "scope": [
+      "career"
+    ],
+    "content": "Prefers an internal transfer over job hunting at a new company.",
+    "evidence": [
+      {
+        "conv": "conv-047",
+        "msg": "047-1",
+        "date": "2026-06-18",
+        "excerpt": "I'd rather move teams internally than start over somewhere new",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0006",
+    "last_supported_at": "2026-06-18",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0007": {
+    "type": "event",
+    "support": "explicit",
+    "scope": [
+      "career",
+      "learning"
+    ],
+    "content": "Completed an evening UX research course and enjoyed the usability-testing project most.",
+    "evidence": [
+      {
+        "conv": "conv-052",
+        "msg": "052-1",
+        "date": "2026-07-09",
+        "excerpt": "finished the UX course! the usability testing project was my favorite",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0007",
+    "last_supported_at": "2026-07-09",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0008": {
+    "type": "fact",
+    "support": "explicit",
+    "scope": [
+      "career"
+    ],
+    "content": "Has three case studies drafted for a design portfolio.",
+    "evidence": [
+      {
+        "conv": "conv-061",
+        "msg": "061-1",
+        "date": "2026-08-22",
+        "excerpt": "I have three case studies drafted for the portfolio now",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0008",
+    "last_supported_at": "2026-08-22",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0009": {
+    "type": "goal",
+    "support": "explicit",
+    "scope": [
+      "health"
+    ],
+    "content": "Training to run a half marathon in April.",
+    "evidence": [
+      {
+        "conv": "conv-012",
+        "msg": "012-1",
+        "date": "2026-02-08",
+        "excerpt": "signed up for the April half marathon!",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0009",
+    "last_supported_at": "2026-02-08",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0010": {
+    "type": "rationale",
+    "support": "explicit",
+    "scope": [
+      "health",
+      "wellbeing"
+    ],
+    "content": "Uses running as the most reliable way to manage work stress.",
+    "evidence": [
+      {
+        "conv": "conv-012",
+        "msg": "012-1",
+        "date": "2026-02-08",
+        "excerpt": "running is the only thing that actually clears my head after work",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0010",
+    "last_supported_at": "2026-02-08",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0009"
+    ]
+  },
+  "m_0011": {
+    "type": "rationale",
+    "support": "explicit",
+    "scope": [
+      "health"
+    ],
+    "content": "Wants a concrete milestone to stay consistent through the winter.",
+    "evidence": [
+      {
+        "conv": "conv-014",
+        "msg": "014-1",
+        "date": "2026-02-11",
+        "excerpt": "I need a race on the calendar or I'll stop in January",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0011",
+    "last_supported_at": "2026-02-11",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0009"
+    ]
+  },
+  "m_0012": {
+    "type": "constraint",
+    "support": "explicit",
+    "scope": [
+      "health"
+    ],
+    "content": "A past knee injury limits training to three runs per week.",
+    "evidence": [
+      {
+        "conv": "conv-014",
+        "msg": "014-1",
+        "date": "2026-02-11",
+        "excerpt": "my physio says max three runs a week because of my knee",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": "2026-02-11",
+    "valid_until": null,
+    "id": "m_0012",
+    "last_supported_at": "2026-02-11",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0013": {
+    "type": "preference",
+    "support": "explicit",
+    "scope": [
+      "health",
+      "time"
+    ],
+    "content": "Prefers running early in the morning before work.",
+    "evidence": [
+      {
+        "conv": "conv-016",
+        "msg": "016-1",
+        "date": "2026-02-20",
+        "excerpt": "mornings are the only time I'll actually go",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0013",
+    "last_supported_at": "2026-02-20",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0014": {
+    "type": "event",
+    "support": "explicit",
+    "scope": [
+      "health"
+    ],
+    "content": "Finished a 10K race in 54 minutes and felt strong at the end.",
+    "evidence": [
+      {
+        "conv": "conv-071",
+        "msg": "071-1",
+        "date": "2026-10-05",
+        "excerpt": "did the 10K in 54 minutes, felt like I had more in the tank",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0014",
+    "last_supported_at": "2026-10-05",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0015": {
+    "type": "goal",
+    "support": "explicit",
+    "scope": [
+      "learning",
+      "travel"
+    ],
+    "content": "Wants to hold everyday conversations in Spanish before a family trip to Guadalajara next summer.",
+    "evidence": [
+      {
+        "conv": "conv-008",
+        "msg": "008-1",
+        "date": "2026-01-28",
+        "excerpt": "I want to be conversational before we visit Guadalajara next summer",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0015",
+    "last_supported_at": "2026-01-28",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0016": {
+    "type": "rationale",
+    "support": "explicit",
+    "scope": [
+      "learning",
+      "relationships"
+    ],
+    "content": "Wants to talk directly with their partner's grandparents, who speak only Spanish.",
+    "evidence": [
+      {
+        "conv": "conv-008",
+        "msg": "008-1",
+        "date": "2026-01-28",
+        "excerpt": "Ana's grandparents only speak Spanish and I want to actually talk to them",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0016",
+    "last_supported_at": "2026-01-28",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0015"
+    ]
+  },
+  "m_0017": {
+    "type": "preference",
+    "support": "explicit",
+    "scope": [
+      "learning"
+    ],
+    "content": "Prefers live speaking practice over app drills.",
+    "evidence": [
+      {
+        "conv": "conv-024",
+        "msg": "024-1",
+        "date": "2026-03-17",
+        "excerpt": "apps bore me, I learn way more just talking to someone",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0017",
+    "last_supported_at": "2026-03-17",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0018": {
+    "type": "constraint",
+    "support": "explicit",
+    "scope": [
+      "learning",
+      "time"
+    ],
+    "content": "Can commit about 20 minutes a day to Spanish.",
+    "evidence": [
+      {
+        "conv": "conv-024",
+        "msg": "024-1",
+        "date": "2026-03-17",
+        "excerpt": "realistically I have 20 minutes a day for this",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": "2026-03-17",
+    "valid_until": null,
+    "id": "m_0018",
+    "last_supported_at": "2026-03-17",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0019": {
+    "type": "event",
+    "support": "explicit",
+    "scope": [
+      "learning"
+    ],
+    "content": "Started weekly sessions with an online tutor and found them motivating.",
+    "evidence": [
+      {
+        "conv": "conv-038",
+        "msg": "038-1",
+        "date": "2026-05-06",
+        "excerpt": "first session with my tutor today, way more fun than I expected",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0019",
+    "last_supported_at": "2026-05-06",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0020": {
+    "type": "fact",
+    "support": "explicit",
+    "scope": [
+      "relationships"
+    ],
+    "content": "Partner's family lives in Guadalajara.",
+    "evidence": [
+      {
+        "conv": "conv-008",
+        "msg": "008-1",
+        "date": "2026-01-28",
+        "excerpt": "Ana's whole family is in Guadalajara",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0020",
+    "last_supported_at": "2026-01-28",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0021": {
+    "type": "goal",
+    "support": "explicit",
+    "scope": [
+      "finances"
+    ],
+    "content": "Building a six-month emergency fund.",
+    "evidence": [
+      {
+        "conv": "conv-019",
+        "msg": "019-1",
+        "date": "2026-02-27",
+        "excerpt": "goal is six months of expenses saved",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0021",
+    "last_supported_at": "2026-02-27",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0022": {
+    "type": "rationale",
+    "support": "explicit",
+    "scope": [
+      "finances",
+      "career"
+    ],
+    "content": "Wants a financial cushion in case the move into design means a pay cut.",
+    "evidence": [
+      {
+        "conv": "conv-019",
+        "msg": "019-1",
+        "date": "2026-02-27",
+        "excerpt": "if I switch to design I might take a pay cut, so I want a cushion",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0022",
+    "last_supported_at": "2026-02-27",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0021",
+      "m_0001"
+    ]
+  },
+  "m_0023": {
+    "type": "preference",
+    "support": "explicit",
+    "scope": [
+      "finances"
+    ],
+    "content": "Prefers simple, automatic saving over actively managing investments.",
+    "evidence": [
+      {
+        "conv": "conv-027",
+        "msg": "027-1",
+        "date": "2026-03-29",
+        "excerpt": "I just want it automatic, I don't want to think about stocks",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0023",
+    "last_supported_at": "2026-03-29",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0024": {
+    "type": "constraint",
+    "support": "explicit",
+    "scope": [
+      "finances"
+    ],
+    "content": "Can set aside about $600 a month after rent.",
+    "evidence": [
+      {
+        "conv": "conv-027",
+        "msg": "027-1",
+        "date": "2026-03-29",
+        "excerpt": "after rent I can save around 600 a month",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": "2026-03-29",
+    "valid_until": null,
+    "id": "m_0024",
+    "last_supported_at": "2026-03-29",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0025": {
+    "type": "goal",
+    "support": "explicit",
+    "scope": [
+      "creative"
+    ],
+    "content": "Wants to write and illustrate a short picture book for their niece's birthday.",
+    "evidence": [
+      {
+        "conv": "conv-043",
+        "msg": "043-1",
+        "date": "2026-05-30",
+        "excerpt": "I want to make Lily a picture book for her 6th birthday",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0025",
+    "last_supported_at": "2026-05-30",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0026": {
+    "type": "rationale",
+    "support": "inferred",
+    "scope": [
+      "creative",
+      "career"
+    ],
+    "content": "Sees illustration practice as building visual skills useful for design work.",
+    "evidence": [
+      {
+        "conv": "conv-043",
+        "msg": "043-1",
+        "date": "2026-05-30",
+        "excerpt": "plus it's good drawing practice for the design stuff",
+        "role": "user"
+      },
+      {
+        "conv": "conv-058",
+        "msg": "058-2",
+        "date": "2026-08-03",
+        "excerpt": "sketching every day is helping my wireframes too",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0026",
+    "last_supported_at": "2026-08-03",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0025",
+      "m_0001"
+    ]
+  },
+  "m_0027": {
+    "type": "rationale",
+    "support": "explicit",
+    "scope": [
+      "creative",
+      "relationships"
+    ],
+    "content": "Wants to give a handmade gift that their niece can keep.",
+    "evidence": [
+      {
+        "conv": "conv-043",
+        "msg": "043-1",
+        "date": "2026-05-30",
+        "excerpt": "something she can keep, not just another toy",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0027",
+    "last_supported_at": "2026-05-30",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0025"
+    ]
+  },
+  "m_0028": {
+    "type": "preference",
+    "support": "explicit",
+    "scope": [
+      "creative"
+    ],
+    "content": "Enjoys watercolor more than digital illustration.",
+    "evidence": [
+      {
+        "conv": "conv-049",
+        "msg": "049-1",
+        "date": "2026-06-25",
+        "excerpt": "watercolor just feels better than drawing on the iPad",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0028",
+    "last_supported_at": "2026-06-25",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0029": {
+    "type": "event",
+    "support": "explicit",
+    "scope": [
+      "creative"
+    ],
+    "content": "Kept a 30-day sketching streak in August.",
+    "evidence": [
+      {
+        "conv": "conv-063",
+        "msg": "063-1",
+        "date": "2026-09-01",
+        "excerpt": "made it 30 days straight sketching!",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0029",
+    "last_supported_at": "2026-09-01",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0030": {
+    "type": "goal",
+    "support": "explicit",
+    "scope": [
+      "creative",
+      "finances"
+    ],
+    "content": "Considered selling prints online as a side income.",
+    "evidence": [
+      {
+        "conv": "conv-050",
+        "msg": "050-1",
+        "date": "2026-06-27",
+        "excerpt": "maybe I could sell prints on the side?",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0030",
+    "last_supported_at": "2026-06-27",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0031": {
+    "type": "rationale",
+    "support": "explicit",
+    "scope": [
+      "creative",
+      "finances"
+    ],
+    "content": "Was curious whether hobby art could cover the cost of supplies.",
+    "evidence": [
+      {
+        "conv": "conv-050",
+        "msg": "050-1",
+        "date": "2026-06-27",
+        "excerpt": "even if it just paid for paper and paint that'd be nice",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0031",
+    "last_supported_at": "2026-06-27",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    },
+    "goal_ids": [
+      "m_0030"
+    ]
+  },
+  "m_0032": {
+    "type": "constraint",
+    "support": "explicit",
+    "scope": [
+      "time"
+    ],
+    "content": "Weekday evenings are mostly free; weekends are usually busy with family.",
+    "evidence": [
+      {
+        "conv": "conv-016",
+        "msg": "016-1",
+        "date": "2026-02-20",
+        "excerpt": "weeknights are pretty open but weekends are family time",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": "2026-02-20",
+    "valid_until": null,
+    "id": "m_0032",
+    "last_supported_at": "2026-02-20",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0033": {
+    "type": "fact",
+    "support": "explicit",
+    "scope": [
+      "location"
+    ],
+    "content": "Lives in Chicago.",
+    "evidence": [
+      {
+        "conv": "conv-002",
+        "msg": "002-1",
+        "date": "2026-01-09",
+        "excerpt": "here in Chicago it's freezing",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0033",
+    "last_supported_at": "2026-01-09",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  },
+  "m_0034": {
+    "type": "preference",
+    "support": "inferred",
+    "scope": [
+      "planning"
+    ],
+    "content": "Responds best to small weekly plans rather than long-range schedules.",
+    "evidence": [
+      {
+        "conv": "conv-014",
+        "msg": "014-1",
+        "date": "2026-02-11",
+        "excerpt": "just tell me what to do this week, not the whole plan",
+        "role": "user"
+      },
+      {
+        "conv": "conv-024",
+        "msg": "024-2",
+        "date": "2026-03-17",
+        "excerpt": "a weekly checklist works way better for me",
+        "role": "user"
+      }
+    ],
+    "status": "active",
+    "valid_from": null,
+    "valid_until": null,
+    "id": "m_0034",
+    "last_supported_at": "2026-03-17",
+    "revision": {
+      "supersedes": [],
+      "superseded_by": null,
+      "conflicts_with": [],
+      "evidence": []
+    }
+  }
+}

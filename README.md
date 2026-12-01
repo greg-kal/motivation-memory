@@ -147,7 +147,13 @@ python -m evals.memory_viz \
 
 The page shows each active cluster with its goals, the reasons nested under each goal, and the cluster's preferences, constraints, experiences and facts. Clicking a memory opens its evidence quotes, dates, scope, revision links and other clusters. Participants rate each memory as **Accurate**, **Partly right**, **Wrong**, **Outdated** or **Not sure**, and can add a note. For each cluster they say whether its memories belong together and whether the name fits, and they can flag individual memories with "Doesn't belong here". An overall page asks for a 1–5 rating and for anything that's missing.
 
+The same browser is also built into the study app as a **Memory** tab next to Evaluation and Chat, so participants can rate answers and review their memory in one place. Feedback from that tab saves to `<study-dir>/memory-feedback.json`. The standalone command below is still available.
+
 Feedback autosaves to `<out>/memory-feedback.json`. It defaults to `<memory>/feedback/` when `--out` is omitted. The file is tied to a fingerprint of `memories.json` and `index.json`, so feedback on one build cannot be mixed into another. Use `--static FILE` to write a single self-contained HTML page instead of running a server. That page keeps feedback in its browser and offers **Download feedback**. Both the page and the feedback contain personal memory text and must stay private.
+
+For presentations, `examples/demo/memory/` is a fictional memory (34 invented memories across six clusters, with no participant data) that loads with no warnings: `python -m evals.memory_viz --memory examples/demo/memory`. To change it, edit and rerun `examples/demo/build_demo_memory.py`.
+
+To show the answer-rating screen, run `python examples/demo/serve_pair_demo.py`. It opens the real study page with five comparisons that use questions from the study bank and fictional answers, plus the fictional memory in the Memory tab. It makes no model calls and saves nothing.
 
 ## Stop, resume, and troubleshoot
 
