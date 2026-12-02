@@ -108,7 +108,7 @@ The four implemented conditions are:
 - **Goals + rationales:** the full goal-understanding memory.
 - **No clustering:** the full records selected without the cluster-selection stage.
 
-All four use the same answer model and settings. The architectures run in parallel within each question; questions run sequentially to bound concurrency. The default study response instruction asks for approximately 300 words, while the token ceiling allows room for model reasoning.
+All four use the same answer model and settings. The architectures run in parallel within each question; questions run sequentially to bound concurrency. The shared prompt asks for complete answers of around 100–150 words with a 200-word cap. Longer answers remain eligible for review.
 
 A complete set generates **144 answers** and assigns **48 pairwise judgments in two sessions of 24**, rather than asking users to rank four answers at once. Each of the six architecture pairs gets six base comparisons; goals-only versus goals+rationales gets 12 extra comparisons on S/H questions. A/B positions are balanced within category/pair. The private assignment is created before outputs and stays fixed on resume. Failed question runs reduce the actual number of comparisons without replacements.
 
