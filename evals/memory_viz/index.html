@@ -6,22 +6,12 @@
 <title>Memory Cluster Review</title>
 <style>
 :root{
-  --bg:#f6f5f2;--surface:#ffffff;--surface-2:#f0efeb;--border:#e2e0da;--text:#1f1e1c;--muted:#6b6862;
-  --accent:#2f5bd3;--accent-soft:#e6ecfb;--ok:#2e7d4f;--warn:#a86412;--bad:#b3362c;
-  --t-goal:#2f5bd3;--t-rationale:#7a4cc2;--t-preference:#1f8a70;--t-constraint:#b86a10;--t-event:#c23f6b;--t-fact:#5f6b78;
-  --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#141413;--surface:#1d1d1b;--surface-2:#262624;--border:#34332f;--text:#ecebe7;--muted:#a19e96;
-  --accent:#7d9ef5;--accent-soft:#232c45;--ok:#5cc08a;--warn:#e0a24f;--bad:#ec7a70;
-  --t-goal:#7d9ef5;--t-rationale:#b592ef;--t-preference:#4fc4a5;--t-constraint:#e6a148;--t-event:#ef7fa3;--t-fact:#9aa6b3;
-  --shadow:none;
-}}
-:root[data-theme="dark"]{
-  --bg:#141413;--surface:#1d1d1b;--surface-2:#262624;--border:#34332f;--text:#ecebe7;--muted:#a19e96;
-  --accent:#7d9ef5;--accent-soft:#232c45;--ok:#5cc08a;--warn:#e0a24f;--bad:#ec7a70;
-  --t-goal:#7d9ef5;--t-rationale:#b592ef;--t-preference:#4fc4a5;--t-constraint:#e6a148;--t-event:#ef7fa3;--t-fact:#9aa6b3;
-  --shadow:none;
+  color-scheme:light;
+  --vintage-lavender:#8d6a9f;--pale-slate:#c5cbd3;--muted-teal:#8cbcb9;--honey-bronze:#dda448;--tomato-jam:#bb342f;
+  --bg:#fff;--surface:#fff;--surface-2:#f6f7f8;--border:#e3e5e8;--text:#202328;--muted:#61666e;
+  --accent:#70537f;--accent-soft:#f5f1f7;--ok:#426865;--warn:#81581b;--bad:var(--tomato-jam);
+  --t-goal:var(--vintage-lavender);--t-rationale:var(--honey-bronze);--t-preference:var(--muted-teal);--t-fact:var(--pale-slate);--t-constraint:var(--tomato-jam);--t-event:var(--pale-slate);
+  --shadow:0 2px 8px rgba(32,35,40,.04);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -51,34 +41,40 @@ aside input[type=search]{width:100%;padding:7px 10px;border:1px solid var(--bord
 .clist .inactive .nm{color:var(--muted);font-weight:400}
 .small{font-size:12px;color:var(--muted)}
 label.toggle{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin:10px 4px}
-.bar{display:flex;height:5px;border-radius:3px;overflow:hidden;background:var(--surface-2);margin-top:5px}
-.bar span{display:block;height:100%}
-.prog{height:3px;background:var(--surface-2);border-radius:2px;margin-top:4px;overflow:hidden}
-.prog span{display:block;height:100%;background:var(--ok)}
 main{padding:22px 28px 80px;max-width:1000px;width:100%}
 h2{font-size:22px;margin:0 0 4px}
 h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:28px 0 10px;font-weight:650}
 .desc{color:var(--muted);margin:0 0 14px;max-width:70ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
-button.card{text-align:left;width:100%}
-button.card:hover{border-color:var(--accent)}
-.card .title{font-weight:620;margin-bottom:4px}
-.card .cdesc{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0 16px}
-.legend i,.tag i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
-.stats{display:flex;gap:28px;flex-wrap:wrap;margin:14px 0 6px}
-.stat b{display:block;font-size:24px;font-weight:650}
-.stat span{font-size:12px;color:var(--muted)}
-.mem{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--tc,var(--border));border-radius:9px;padding:11px 13px;margin-bottom:8px;box-shadow:var(--shadow)}
+.cluster-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.cluster-link{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:26px;padding:16px 20px;min-width:0;overflow-wrap:anywhere}
+.cluster-link:hover,.cluster-link:focus-visible{background:var(--accent-soft);border-color:var(--accent)}
+.cluster-link .title{display:block;font-size:22px;line-height:1.15;font-weight:700}
+.cluster-link .cdesc{display:block;color:var(--muted);font-size:13px;margin-top:6px}
+.cluster-link > .small{margin-top:auto}
+.cluster-heading{font-size:clamp(30px,5vw,44px);line-height:1.1;overflow-wrap:anywhere;margin-bottom:8px}
+.memory-tree,.memory-branch{list-style:none;margin:0;padding:0 0 0 22px}
+.memory-tree{margin-top:22px}
+.memory-tree > li,.memory-branch > li{position:relative;padding-left:16px}
+.memory-tree > li::before,.memory-branch > li::before{content:"";position:absolute;top:0;bottom:0;left:-12px;border-left:1px solid var(--border)}
+.memory-tree > li:last-child::before{bottom:auto;height:14px}
+.memory-tree > li::after,.memory-branch > li::after{content:"";position:absolute;top:13px;left:-12px;width:20px;border-top:1px solid var(--border)}
+.memory-branch > li:last-child::before{bottom:auto;height:23px}
+.memory-branch > li::after{top:22px}
+.memory-tree > li{padding-bottom:14px}
+.memory-tree h3{display:inline-block;margin:0;padding:4px 10px;border-radius:14px;background:var(--surface-2);color:var(--text);line-height:18px}
+.memory-branch .mem{border-bottom:0}
+@media(max-width:520px){.memory-tree,.memory-branch{padding-left:13px}.memory-tree > li,.memory-branch > li{padding-left:11px}.memory-tree > li::after,.memory-branch > li::after{width:16px}}
+.stats{display:flex;gap:8px 20px;flex-wrap:wrap;margin:14px 0;color:var(--muted);font-size:13px}
+.stats b{color:var(--text)}
+.mem{border-bottom:1px solid var(--border);padding:12px 0;overflow-wrap:anywhere}
 .mem.sel{outline:2px solid var(--accent);outline-offset:1px}
 .mem.dim{opacity:.6}
 .mem .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .tag{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--tc)}
 .pill{font-size:11px;padding:1px 7px;border-radius:10px;background:var(--surface-2);color:var(--muted)}
 .pill.warn{color:var(--warn)}
-.mem .content{margin:3px 0 8px;font-size:15px}
-.mem .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mem .content{margin:0 0 4px;font-size:15px}
+.mem .row{margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .mem .row .spacer{flex:1}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden}
 .seg button{border:0;background:var(--surface);padding:3px 9px;font-size:12px;color:var(--muted);border-right:1px solid var(--border)}
@@ -89,9 +85,21 @@ button.card:hover{border-color:var(--accent)}
 .seg button[data-v="accurate"][aria-pressed="true"],.seg button[data-v="yes"][aria-pressed="true"]{background:var(--ok)}
 .seg button[data-v="partly"][aria-pressed="true"],.seg button[data-v="outdated"][aria-pressed="true"],.seg button[data-v="mostly"][aria-pressed="true"]{background:var(--warn)}
 .linkbtn{border:0;background:none;color:var(--accent);font-size:12px;padding:2px 4px;text-align:left}
-.reasons{margin:8px 0 2px 14px;padding-left:12px;border-left:2px dashed var(--border)}
-.reasons .lbl{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.goal-thread{padding:0 0 16px;border-bottom:1px solid var(--border)}
+.goal-thread + .goal-thread{padding-top:12px}
+.goal-thread .mem{border-bottom:0}
+.goal-thread > .mem .content{font-size:17px;font-weight:600}
+.reasons{margin:4px 0 0 12px;padding-left:14px;border-left:2px solid var(--t-rationale)}
+.reasons h4{font-size:13px;color:var(--t-rationale);margin:0;font-weight:650}
+.reasons .mem + .mem{border-top:1px solid var(--border)}
+.mem .origin{font-size:12px;color:var(--muted)}
+.seg.memory-rating{border:0;gap:2px;flex-wrap:wrap}
+.seg.memory-rating button{background:none;border:0;border-radius:5px}
+.seg.memory-rating button:hover{background:var(--surface-2)}
+.seg.memory-rating button[aria-pressed="true"]{background:var(--accent-soft);color:var(--text);font-weight:650;box-shadow:inset 0 -2px var(--accent)}
+.seg.memory-rating button:is([data-v="wrong"],[data-v="accurate"],[data-v="partly"],[data-v="outdated"])[aria-pressed="true"]{background:var(--accent-soft)}
 .fb{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin:8px 0 6px}
+.fb.cluster-feedback{border:0;border-top:1px solid var(--border);border-radius:0;background:none;padding:14px 0}
 .fb .q{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .fb .q > span{min-width:230px;font-size:14px}
 textarea,input[type=text]{width:100%;border:1px solid var(--border);border-radius:7px;background:var(--bg);padding:7px 9px;font-size:14px}
@@ -119,6 +127,25 @@ blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--border);bac
   main{padding:16px 16px 80px}
   .fb .q > span{min-width:0;width:100%}
 }
+.cluster-link .cdesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5}
+.cluster-list{gap:18px}.cluster-link{padding:22px;box-shadow:none}
+.memory-tree{margin-top:36px}.memory-tree>li{padding-bottom:32px}
+.memory-tree h3,.reasons h4{background:var(--category,var(--t-rationale));color:#fff;border-radius:20px;padding:5px 13px;display:inline-block;letter-spacing:.015em;font-size:13px;text-transform:none}
+.memory-tree .mem,.mem{padding:20px 0}.mem .content{max-width:62ch;line-height:1.55;font-size:16px}.mem .row{gap:14px;margin-top:12px}
+.rating-field{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.rating-field select{font:inherit;color:var(--text);background:var(--surface);padding:6px 8px;border:1px solid var(--border);border-radius:8px}
+.mem .content-link{display:block;text-align:left;color:var(--text);background:none;border:0;padding:0}.content-link:hover{text-decoration:underline;text-underline-offset:3px}
+.memory-kind{display:block;color:color-mix(in srgb,var(--tc) 65%,#101318);font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.memory-tree .goal-group{padding-left:0}.memory-tree>.goal-group::before,.memory-tree>.goal-group::after{display:none}
+.goal-thread,.goal-thread + .goal-thread{background:#f8f9fa;border:2px solid var(--t-goal);border-radius:24px;padding:20px clamp(12px,3vw,30px);margin-bottom:20px}
+.goal-thread > .mem{padding:0}.goal-thread > .mem .content{font-size:20px}
+.goal-children{position:relative;margin:26px 0 0 12px;padding:0 0 0 18px;border-left:2px solid var(--pale-slate)}
+.goal-children::before{content:"";position:absolute;left:-5px;top:-4px;border:solid var(--pale-slate);border-width:2px 2px 0 0;width:7px;height:7px;transform:rotate(-45deg)}
+.goal-children h4{font-size:13px;margin:0 0 10px}.goal-children ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.goal-children li{position:relative}.goal-children li::before{content:"";position:absolute;left:-18px;top:24px;width:18px;border-top:2px solid var(--pale-slate)}
+.mem[data-mid]{background:white;border:1px solid var(--tc);border-radius:16px;padding:14px 16px}
+.mem[data-mid] + .mem[data-mid],.memory-branch > li + li{margin-top:10px}
+.goal-thread > .mem{background:transparent;border:0;padding:0}.memory-tree h3{background:var(--surface-2);color:var(--text);border-left:5px solid var(--category,var(--honey-bronze))}
 </style>
 </head>
 <body>
@@ -150,8 +177,8 @@ const DATA = /*__MEMORY_DATA__*/null;
 // Embedded in the always-light study app (Memory tab): match its theme.
 if (window.self !== window.top) document.documentElement.dataset.theme = 'light';
 const TYPES = ['goal','rationale','preference','constraint','event','fact'];
-const TYPE_LABEL = {goal:'Goals',rationale:'Reasons',preference:'Preferences',constraint:'Constraints',event:'Experiences',fact:'Facts'};
-const RATINGS = [['accurate','Accurate'],['partly','Partly right'],['wrong','Wrong'],['outdated','Outdated'],['unsure','Not sure']];
+const TYPE_LABEL = {goal:'Goals',rationale:'Reasons',preference:'Preferences',constraint:'Constraints',event:'Experiences',fact:'Grounding facts'};
+const RATINGS = [['accurate','Accurate'],['partly','Partly right'],['wrong','Wrong'],['outdated','Outdated']];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -212,16 +239,15 @@ const live = m => state.showSuperseded || m.status !== 'superseded';
 const visibleClusters = () => V.clusters.filter(c => state.showInactive || c.status === 'active');
 const members = c => c.members.map(id => MEM[id]).filter(live);
 const rated = id => !!(FB.memories[id] && FB.memories[id].rating);
-function typeBar(ms) {
-  const n = ms.length || 1, counts = {};
-  ms.forEach(m => counts[m.type] = (counts[m.type] || 0) + 1);
-  return '<div class="bar" aria-hidden="true">' + TYPES.filter(t => counts[t]).map(t =>
-    `<span style="width:${100*counts[t]/n}%;background:var(--t-${t})" title="${counts[t]} ${TYPE_LABEL[t]}"></span>`).join('') + '</div>';
-}
-function progress(ms) { const n = ms.length; const r = ms.filter(m => rated(m.id)).length; return {n, r, pct: n ? 100*r/n : 0}; }
+function progress(ms) { return {n: ms.length, r: ms.filter(m => rated(m.id)).length}; }
 function fmtDate(d) { if (!d) return ''; const x = new Date(d.length === 10 ? d + 'T00:00:00' : d); return isNaN(x) ? d : x.toLocaleDateString([], {year:'numeric', month:'short', day:'numeric'}); }
+function ratingSelect(m, value) {
+  return `<label class="rating-field">Accuracy<select data-rating="${esc(m.id)}">
+    <option value="">${value === 'unsure' ? 'Update previous rating' : 'Choose rating'}</option>${RATINGS.map(([key,label]) =>
+      `<option value="${key}" ${value === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
+}
 function seg(name, options, value, attrs='') {
-  return `<span class="seg" role="group" ${attrs}>` + options.map(([v, l]) =>
+  return `<span class="seg${name === 'rate' ? ' memory-rating' : ''}" role="group" ${attrs}>` + options.map(([v, l]) =>
     `<button type="button" data-${name}="${v}" data-v="${v}" aria-pressed="${value === v}">${esc(l)}</button>`).join('') + '</span>';
 }
 function matches(m, q) {
@@ -249,11 +275,9 @@ function renderSidebar() {
     const ms = members(c), p = progress(ms);
     return `<li class="${c.status !== 'active' ? 'inactive' : ''}"><button data-cluster="${esc(c.id)}" aria-current="${state.tab === 'cluster' && state.cluster === c.id}">
       <div class="nm"><span>${esc(c.name)}</span><span class="ct">${p.r}/${p.n}${c.status !== 'active' ? ' · ' + esc(c.status) : ''}</span></div>
-      ${typeBar(ms)}</button></li>`;
+      </button></li>`;
   }).join('') || '<li class="small" style="padding:8px">No matching clusters</li>';
 }
-
-function legend() { return '<div class="legend">' + TYPES.map(t => `<span><i style="background:var(--t-${t})"></i>${TYPE_LABEL[t]}</span>`).join('') + '</div>'; }
 
 function overviewView() {
   const all = Object.values(MEM).filter(live), active = V.clusters.filter(c => c.status === 'active');
@@ -261,31 +285,32 @@ function overviewView() {
   const shared = all.filter(m => m.clusters.filter(id => CL[id].status === 'active').length > 1);
   const meta = V.meta || {};
   let h = `<h2>What the memory learned about you</h2>
-    <p class="desc">The memory groups what it learned from your conversations into clusters, usually one per goal or area of life. Open a cluster to see its goals, the reasons behind them and related details. Tell us what's accurate, what's wrong and what doesn't belong together. Your feedback saves as you go.</p>
+    <p class="desc">Open a cluster to review its memories. Select a memory to see its sources.</p>
     <div class="stats">
-      <div class="stat"><b>${active.length}</b><span>clusters</span></div>
-      <div class="stat"><b>${all.length}</b><span>memories</span></div>
-      <div class="stat"><b>${all.filter(m => m.type === 'goal').length}</b><span>goals</span></div>
-      <div class="stat"><b>${all.filter(m => m.type === 'rationale').length}</b><span>reasons</span></div>
-      <div class="stat"><b>${p.r}/${p.n}</b><span>memories reviewed</span></div>
-      <div class="stat"><b>${cr}/${active.length}</b><span>clusters reviewed</span></div>
+      <span><b>${cr}/${active.length}</b> clusters reviewed</span>
+      <span><b>${p.r}/${p.n}</b> memories reviewed</span>
     </div>`;
   if (meta.cutoff) h += `<p class="small">Built from conversations up to ${esc(fmtDate(meta.cutoff))}.</p>`;
   if (V.problems.length) h += `<p class="problems">${V.problems.length} consistency warning(s) in this memory build: ${esc(V.problems.slice(0,3).join('; '))}${V.problems.length > 3 ? '…' : ''}</p>`;
-  h += '<h3>Clusters</h3>' + legend() + '<div class="grid">' + visibleClusters().map(c => {
-    const ms = members(c), pr = progress(ms), goals = ms.filter(m => m.type === 'goal');
-    return `<button class="card" data-cluster="${esc(c.id)}">
-      <div class="title">${esc(c.name)}${c.status !== 'active' ? ` <span class="pill">${esc(c.status)}</span>` : ''}</div>
-      <div class="cdesc">${esc(c.description)}</div>
-      ${typeBar(ms)}
-      <div class="small" style="margin-top:6px">${ms.length} memor${ms.length === 1 ? 'y' : 'ies'}${goals.length ? ` · ${goals.length} goal${goals.length > 1 ? 's' : ''}` : ''} · ${pr.r} reviewed</div>
-      <div class="prog"><span style="width:${pr.pct}%"></span></div></button>`;
+  h += '<h3>Clusters</h3><div class="cluster-list">' + visibleClusters().map(c => {
+    const pr = progress(members(c));
+    return `<button class="cluster-link" data-cluster="${esc(c.id)}">
+      <span><span class="title">${esc(c.name)}${c.status !== 'active' ? ` <span class="small">${esc(c.status)}</span>` : ''}</span>
+      ${c.description ? `<span class="cdesc">${esc(c.description)}</span>` : ''}</span>
+      <span class="small">${pr.r}/${pr.n} reviewed <span aria-hidden="true">›</span></span>
+    </button>`;
   }).join('') + '</div>';
   if (shared.length) {
     h += `<h3>Memories in more than one cluster</h3><p class="desc">These were filed under several clusters. Check that each placement makes sense.</p>`;
-    h += shared.map(m => memCard(m, null, {showClusters:true})).join('');
+    h += shared.map(m => memRow(m, null, {showClusters:true})).join('');
   }
   return h;
+}
+
+function goalChildren(label, memories, cluster, ids) {
+  if (!memories.length) return '';
+  return `<div class="goal-children"><h4>${label}</h4><ul>${memories.map(m =>
+    `<li>${memRow(m, cluster, {foreign:!ids.has(m.id)})}</li>`).join('')}</ul></div>`;
 }
 
 function clusterView(c) {
@@ -294,35 +319,43 @@ function clusterView(c) {
   const reasonsFor = g => Object.values(MEM).filter(r => r.type === 'rationale' && live(r) && (r.goal_ids || []).includes(g.id));
   const shownReasons = new Set();
   let h = `<p class="small"><button class="linkbtn" data-tab="overview">← All clusters</button></p>
-    <h2>${esc(c.name)}</h2><p class="desc">${esc(c.description)}</p>`;
+    <h2 class="cluster-heading" id="cluster-heading">${esc(c.name)}</h2><p class="desc">${esc(c.description)}</p>`;
   if (c.status !== 'active') h += `<div class="notice">This cluster is <b>${esc(c.status)}</b>${c.merged_into && CL[c.merged_into] ? ` into <button class="linkbtn" data-cluster="${esc(c.merged_into)}">${esc(CL[c.merged_into].name)}</button>` : ''}. It's no longer used when answering.</div>`;
-  h += legend();
 
+  if (ms.length) h += '<ul class="memory-tree" role="list" aria-labelledby="cluster-heading">';
   if (goals.length) {
-    h += '<h3>Goals and the reasons behind them</h3>';
+    h += '<li class="goal-group">';
     goals.forEach(g => {
-      const rs = reasonsFor(g); rs.forEach(r => shownReasons.add(r.id));
-      h += memCard(g, c, {extra: rs.length
-        ? `<div class="reasons"><div class="lbl">Why — ${rs.length} reason${rs.length > 1 ? 's' : ''}</div>${rs.map(r => memCard(r, c, {foreign: !ids.has(r.id)})).join('')}</div>`
-        : `<div class="reasons"><div class="lbl">No reasons recorded for this goal.</div></div>`});
+      const rs = reasonsFor(g);
+      rs.forEach(r => shownReasons.add(r.id));
+      const context = goals.length === 1 ? ms.filter(m => m.type !== 'goal' && m.type !== 'rationale') : [];
+      h += `<section class="goal-thread" aria-label="${esc(g.content)}">
+        ${memRow(g,c)}
+        ${goalChildren('Reasons for this goal', rs, c, ids)}
+        ${goalChildren('Context from this cluster', context, c, ids)}
+      </section>`;
     });
+    h += '</li>';
   }
   const loose = ms.filter(m => m.type === 'rationale' && !shownReasons.has(m.id));
   if (loose.length) {
-    h += '<h3>Reasons not tied to a goal in this cluster</h3>';
+    h += '<li><h3>Other reasons</h3>';
     h += loose.map(r => {
       const gs = (r.goal_ids || []).map(id => MEM[id]).filter(Boolean);
-      return memCard(r, c, {note: gs.length ? 'Reason for: ' + gs.map(g => `<button class="linkbtn" data-memory="${esc(g.id)}">${esc(g.content)}</button>`).join(', ') : 'Not linked to a specific goal'});
-    }).join('');
+      return memRow(r, c, {hideType:true, note: gs.length ? 'Reason for: ' + gs.map(g => `<button class="linkbtn" data-memory="${esc(g.id)}">${esc(g.content)}</button>`).join(', ') : 'Not linked to a specific goal'});
+    }).join('') + '</li>';
   }
-  TYPES.filter(t => t !== 'goal' && t !== 'rationale').forEach(t => {
+  ['preference','fact','constraint','event'].forEach(t => {
     const list = ms.filter(m => m.type === t);
-    if (list.length) h += `<h3>${TYPE_LABEL[t]}</h3>` + list.map(m => memCard(m, c)).join('');
+    if (!list.length || goals.length === 1) return;
+    h += `<li><h3 style="--category:var(--t-${t})">${TYPE_LABEL[t]}</h3><ul class="memory-branch" role="list">
+      ${list.map(m => `<li>${memRow(m, c, {hideType:true})}</li>`).join('')}
+    </ul></li>`;
   });
-  if (!ms.length) h += '<p class="empty">This cluster has no memories.</p>';
+  h += ms.length ? '</ul>' : '<p class="empty">This cluster has no memories.</p>';
 
   const mis = (f.misplaced || []).map(id => MEM[id]).filter(Boolean);
-  h += `<h3>Your feedback on this cluster</h3><div class="fb" data-cfb="${esc(c.id)}">
+  h += `<h3>Your feedback on this cluster</h3><div class="fb cluster-feedback" data-cfb="${esc(c.id)}">
     <div class="q"><span>Do these memories belong together?</span>${seg('belongs', [['yes','Yes'],['mostly','Mostly'],['no','No']], f.belongs_together)}</div>
     <div class="q"><span>Does the name “${esc(c.name)}” describe them?</span>${seg('namefits', [['yes','Yes'],['no','No']], f.name_fits)}</div>
     ${f.name_fits === 'no' ? `<div class="q"><span>A better name</span><input type="text" data-cfield="suggested_name" value="${esc(f.suggested_name || '')}" style="max-width:340px"></div>` : ''}
@@ -332,24 +365,24 @@ function clusterView(c) {
   return h;
 }
 
-function memCard(m, cluster, opt={}) {
+function memRow(m, cluster, opt={}) {
   const f = FB.memories[m.id] || {}, cf = cluster ? (FB.clusters[cluster.id] || {}) : {};
   const out = cluster && (cf.misplaced || []).includes(m.id);
   const pills = [];
-  pills.push(`<span class="pill">${m.support === 'inferred' ? 'Inferred' : 'You said this'}</span>`);
+  pills.push(`<span class="origin">${m.support === 'inferred' ? 'Inferred' : 'You said this'}</span>`);
   if (m.status && m.status !== 'active') pills.push(`<span class="pill warn">${esc(m.status)}</span>`);
-  if (m.last_supported_at) pills.push(`<span class="pill">${esc(fmtDate(m.last_supported_at))}</span>`);
   if (opt.foreign) pills.push('<span class="pill">filed in another cluster</span>');
   if (opt.showClusters) pills.push(...m.clusters.filter(id => CL[id].status === 'active').map(id => `<button class="pill linkbtn" data-cluster="${esc(id)}">${esc(CL[id].name)}</button>`));
   return `<div class="mem ${state.memory === m.id ? 'sel' : ''} ${m.status === 'superseded' || out ? 'dim' : ''}" style="--tc:var(--t-${esc(m.type)})" data-mid="${esc(m.id)}">
-    <div class="top"><span class="tag">${esc(m.type === 'rationale' ? 'reason' : m.type === 'event' ? 'experience' : m.type)}</span>${pills.join('')}</div>
-    <div class="content">${esc(m.content)}</div>
-    ${opt.note ? `<div class="small" style="margin:-4px 0 8px">${opt.note}</div>` : ''}
-    <div class="row">${seg('rate', RATINGS, f.rating, `aria-label="Is this accurate?" data-for="${esc(m.id)}"`)}
+    <span class="memory-kind">${esc(m.type === 'event' ? 'Experience' : m.type)}</span>
+    <button class="content content-link" data-memory="${esc(m.id)}" title="View sources and add a note">${esc(m.content)}</button>
+    <div class="top">${pills.join('')}</div>
+    ${opt.note ? `<div class="small" style="margin:4px 0">${opt.note}</div>` : ''}
+    <div class="row">${ratingSelect(m, f.rating)}
       <span class="spacer"></span>
       ${cluster && !opt.foreign ? `<button class="linkbtn" data-misplace="${esc(m.id)}" data-in="${esc(cluster.id)}">${out ? 'Undo: belongs here' : 'Doesn’t belong here'}</button>` : ''}
-      <button class="linkbtn" data-memory="${esc(m.id)}">${f.comment ? 'Details · note ✓' : 'Details & evidence'}</button></div>
-    ${opt.extra || ''}</div>`;
+      </div>
+    </div>`;
 }
 
 function allView() {
@@ -361,7 +394,7 @@ function allView() {
       ${seg('tf', [['','All'], ...TYPES.map(t => [t, TYPE_LABEL[t]])], state.typeFilter)}
       <label class="toggle" style="margin:0"><input type="checkbox" id="unrated" ${state.unratedOnly ? 'checked' : ''}> Not reviewed yet</label>
     </div><p class="small">${list.length} shown</p>`;
-  h += list.map(m => memCard(m, null, {showClusters:true})).join('') || '<p class="empty">No memories match.</p>';
+  h += list.map(m => memRow(m, null, {showClusters:true})).join('') || '<p class="empty">No memories match.</p>';
   return h;
 }
 
@@ -391,6 +424,7 @@ function renderDrawer() {
     ['Type', esc(m.type === 'rationale' ? 'reason' : m.type)],
     ['Source', m.support === 'inferred' ? 'Inferred from your conversations' : 'Something you said'],
     ['Status', esc(m.status || 'active')],
+    m.last_supported_at ? ['Last supported', esc(fmtDate(m.last_supported_at))] : null,
     m.scope && m.scope.length ? ['Applies to', esc(m.scope.join(', '))] : null,
     m.valid_from || m.valid_until ? ['Valid', `${esc(fmtDate(m.valid_from) || '…')} – ${esc(fmtDate(m.valid_until) || 'now')}`] : null,
     m.goal_ids && m.goal_ids.length ? ['Reason for', m.goal_ids.map(link).join('<br>')] : null,
@@ -403,7 +437,7 @@ function renderDrawer() {
   d.innerHTML = `<button class="btn close" data-close>Close</button>
     <span class="tag" style="--tc:var(--t-${esc(m.type)})">${esc(m.type === 'rationale' ? 'reason' : m.type)}</span>
     <h2 style="font-size:19px;margin-top:6px">${esc(m.content)}</h2>
-    <div style="margin:12px 0">${seg('rate', RATINGS, f.rating, `data-for="${esc(m.id)}"`)}</div>
+    <div style="margin:12px 0">${ratingSelect(m, f.rating)}</div>
     <textarea data-mcomment="${esc(m.id)}" placeholder="What's wrong or missing in this memory? (optional)">${esc(f.comment || '')}</textarea>
     <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     ${reasons.length ? `<h3>Reasons</h3>${reasons.map(r => `<div style="margin-bottom:6px">${link(r.id)}</div>`).join('')}` : ''}
@@ -420,11 +454,6 @@ document.addEventListener('click', e => {
   if (t.dataset.cluster) { state.tab = 'cluster'; state.cluster = t.dataset.cluster; state.memory = null; render(); scrollTo(0, 0); return; }
   if (t.dataset.memory) { state.memory = state.memory === t.dataset.memory ? null : t.dataset.memory; render(); return; }
   if (t.hasAttribute('data-close')) { state.memory = null; render(); return; }
-  if (t.dataset.rate) {
-    const id = t.closest('[data-for]').dataset.for, f = memFB(id);
-    f.rating = f.rating === t.dataset.rate ? null : t.dataset.rate; f.updated = new Date().toISOString();
-    touch(); render(); return;
-  }
   if (t.dataset.misplace) {
     const f = cluFB(t.dataset.in), id = t.dataset.misplace;
     f.misplaced = f.misplaced.includes(id) ? f.misplaced.filter(x => x !== id) : [...f.misplaced, id];
@@ -448,6 +477,16 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.rating) {
+    const f = memFB(t.dataset.rating);
+    f.rating = t.value || null;
+    f.updated = new Date().toISOString();
+    const container = t.closest('#drawer') || t.closest('[data-mid]');
+    const selector = container.id === 'drawer' ? '#drawer' : `[data-mid="${CSS.escape(t.dataset.rating)}"]`;
+    touch(); render();
+    document.querySelector(selector + ' select[data-rating]')?.focus({preventScroll:true});
+    return;
+  }
   if (t.id === 'showInactive') { state.showInactive = t.checked; render(); }
   else if (t.id === 'showSuperseded') { state.showSuperseded = t.checked; render(); }
   else if (t.id === 'unrated') { state.unratedOnly = t.checked; render(); }

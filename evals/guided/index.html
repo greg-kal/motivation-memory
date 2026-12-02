@@ -4,46 +4,76 @@
 <title>Memory study</title>
 <style>
 :root{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202123;background:#fff;line-height:1.65;font-size:15px}*{box-sizing:border-box}body{margin:0}header{min-height:64px;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}header strong{font-size:18px;font-weight:600}header span{font-size:12px;color:#999}main{max-width:1050px;margin:24px auto 48px;padding:0 28px}h1{font-size:30px;line-height:1.3;font-weight:600;letter-spacing:-.6px;margin:14px 0}h2{font-size:19px;font-weight:500}p{max-width:760px}.eyebrow,.badge{font-size:12px;color:#888}.muted{color:#767676;font-size:14px}.card{padding:25px 28px;border:1px solid #e5e5e5;border-radius:16px;background:#fff;min-width:0}.question-row{padding:22px 0;border-bottom:1px solid #eee}.question-row p{margin:6px 0 12px;font-size:16px}.question-row.skipped p{color:#999;text-decoration:line-through}.question-row .actions{margin-top:10px}.row,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.actions{margin:22px 0}button{font:inherit;font-size:14px;border:1px solid #dedede;border-radius:24px;padding:9px 18px;cursor:pointer;background:#fff;color:#303030}button.primary{background:#202123;color:#fff;border-color:#202123}button:hover:not(:disabled){background:#f3f3f3}button.primary:hover{background:#393939}button:disabled{opacity:.35;cursor:default}button.quiet{border-color:transparent;color:#777;padding:5px 10px}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #777;outline-offset:4px}textarea{width:100%;resize:vertical;min-height:90px;font:inherit;padding:13px 18px;border:1px solid #dedede;border-radius:16px;background:#fff}label{cursor:pointer}input[type=checkbox]{accent-color:#202123;margin-right:8px;vertical-align:middle}.notice{font-size:14px;color:#777}.error{color:#b03b32}#message:not(:empty){margin:12px 0;font-size:14px}.grid,.chat-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.answer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85}.selected{background:#202123;color:white;border-color:#202123}progress{width:100%;accent-color:#202123}details{margin:24px 0}summary{cursor:pointer;color:#777;font-size:14px}.footer{position:sticky;bottom:0;background:#fffffff5;padding:16px 0;border-top:1px solid #eee}.footer p{margin:0 0 12px}.badge{font-size:12px}a{color:inherit}nav{display:flex;gap:8px;margin-bottom:30px}nav button{border:0;padding:7px 16px;color:#777}nav button[aria-current="page"]{background:#f0f0f0;color:#202123}.chat-question{margin:24px 0 18px auto;padding:12px 20px;max-width:75%;width:fit-content;background:#f4f4f4;border-radius:22px;white-space:pre-wrap}.chat-grid pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}.chat-grid details{margin-bottom:0}.composer{margin:24px 0}.composer textarea{min-height:75px}.chat-turn{margin-bottom:36px}#step:empty{display:none}#memoryPane{padding:0 28px 24px}#memoryPane iframe{display:block;width:100%;height:calc(100vh - 190px);min-height:480px;border:1px solid #e5e5e5;border-radius:16px;background:#fff}body.memory-view #step,body.memory-view #content{display:none}body.memory-view main{margin-bottom:0}body.memory-view nav{margin-bottom:16px}@media(max-width:650px){header{padding:16px;flex-wrap:wrap}main{padding:0 16px}#memoryPane{padding:0 16px 16px}.grid,.chat-grid{grid-template-columns:1fr}.card{padding:22px}.chat-question{max-width:90%}h1{font-size:26px}}
-.answer > *{margin:0 0 .85em}.answer > :last-child{margin-bottom:0}.answer :is(ul,ol){padding-left:1.6em}.answer pre{overflow:auto;white-space:pre-wrap}.answer h3{font-size:1em}</style></head>
+.answer > *{margin:0 0 .85em}.answer > :last-child{margin-bottom:0}.answer :is(ul,ol){padding-left:1.6em}.answer pre{overflow:auto;white-space:pre-wrap}.answer h3{font-size:1em}
+.completion{max-width:600px;margin:44px auto;padding:clamp(24px,5vw,44px);text-align:center;border:1px solid #e5e5e5;border-radius:20px;background:#fafafa}
+.completion h1{margin:0 0 12px}.completion p{margin:0 auto 20px}.completion .primary{display:block;width:100%;max-width:340px;margin:24px auto 12px;padding:14px 22px;font-size:17px;font-weight:600}
+.completion-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:18px}.completion-actions button{color:#555}
+.completion.confirmed{background:#f1f8f3;border-color:#c6e0cd}.completion.confirmed h1{color:#205e36}
+#message.error:not(:empty){max-width:600px;margin:12px auto;padding:12px 16px;border:1px solid #eed0cc;border-radius:10px;background:#fff6f5}
+</style></head>
 <body><header><strong>Memory study</strong><span id="saved">Saved on this computer</span></header>
 <main><nav aria-label="Workspace"><button id="evaluationNav">Evaluation</button><button id="chatNav">Chat</button><button id="memoryNav">Memory</button></nav><div class="eyebrow" id="step">Getting ready</div><div id="message" role="status" aria-live="polite"></div><section id="content"></section></main><div id="memoryPane" hidden><iframe id="memoryFrame" title="Your memory"></iframe></div>
 <script src="answer-markdown.js"></script>
 <script>
-const token='__CSRF_TOKEN__', $=id=>document.getElementById(id);let state, position=0, positioned=false, busy=false, dirty=new Set(),draftText=new Map(),editing=new Set(), view=hashView(), chat=null, chatDraft='';
+const token='__CSRF_TOKEN__', $=id=>document.getElementById(id);let state, position=0, positioned=false, busy=false, dirty=new Set(),draftText=new Map(),editing=new Set(), view=hashView(), chat=null, chatDraft='', revisitingRatings=false;
 function hashView(){return {'#chat':'chat','#memory':'memory'}[location.hash]||'evaluation'}
 function showMemory(){$('saved').textContent='Memory feedback saves in your study folder';const f=$('memoryFrame');if(!f.getAttribute('src'))f.src='/memory'}
 function el(tag,text,cls){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x}
 function button(text,fn,primary=false){const b=el('button',text,primary?'primary':'');b.onclick=fn;return b}
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':''}
-async function action(path,body={}){if(busy)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Study-Token':token},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error);state=data;if(path==='chat'){chatDraft='';chat=await (await fetch('/api/chat')).json()}if(path==='edit'&&body.question!==undefined){dirty.delete(body.id);draftText.delete(body.id);editing.delete(body.id);}message('');render()}catch(e){if(state)render();message(e.message,true)}finally{busy=false}}
-function submissionPanel(c) {
+async function action(path,body={}){if(busy)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Study-Token':token},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error);state=data;if(path==='chat'){chatDraft='';chat=await (await fetch('/api/chat')).json()}if(path==='edit'&&body.question!==undefined){dirty.delete(body.id);draftText.delete(body.id);editing.delete(body.id);}message('');render();if(path==='rate'||path==='submit')focusCompletion()}catch(e){if(state)render();message(e.message,true)}finally{busy=false}}
+function focusCompletion(){
+ const heading=$('completion-title');
+ if(heading){heading.focus();heading.scrollIntoView({block:'center'})}
+}
+function submissionPanel(c, exportRatings) {
  const status=state.submission;
- if(!status || !state.reviews.length || Object.keys(state.ratings).length!==state.reviews.length)return;
- const panel=el('section');
- panel.append(el('h2','Submit study results'),el('p','Your submission includes your participant code, pairwise choices, and saved memory ratings and comments. Your conversation history, questions and answers stay on this computer.'));
- panel.append(button('Review memory feedback',()=>switchView('memory')));
- if(status.current)panel.append(el('p','Submitted to researchers.','notice'));
- else if(status.last_receipt)panel.append(el('p','You have changes to submit.','notice'));
- if(status.has_feedback===false)panel.append(el('p','Your pairwise ratings are saved. Add a rating or comment in Memory, wait for Saved, then return here to submit both reviews.','notice'));
- if(status.configured){
-   const submit=button(status.current?'Submit again':'Submit ratings to researchers',async()=>{
-     submit.textContent='Submitting…';
-     await action('submit');
-     if($('message').textContent)$('message').scrollIntoView({block:'center'});
-   },true);
-   submit.disabled=status.has_feedback===false;
-   panel.append(submit);
+ const panel=el('section',undefined,'completion'+(status?.current?' confirmed':''));
+ const heading=el('h1',status?.current?'Study results submitted':'Rankings complete');
+ heading.id='completion-title';
+ heading.tabIndex=-1;
+ panel.setAttribute('aria-labelledby',heading.id);
+ panel.append(heading);
+ const controls=el('div',undefined,'completion-actions');
+ const review=button('Review rankings',()=>{revisitingRatings=true;render();$('content').querySelector('h1').focus()});
+ if(status?.current){
+   panel.append(el('p','The researchers received your rankings and memory feedback. Thank you for participating!'));
+ }else{
+   panel.append(el('p',`All ${state.reviews.length} comparisons are saved.`));
+   if(status?.last_receipt)panel.append(el('p','You have changes to submit.','notice'));
+   if(status?.has_feedback===false){
+     panel.append(el('p','Add a rating or comment in Memory, then return here to submit your results.'));
+     panel.append(button('Add memory feedback',()=>switchView('memory'),true));
+   }else if(status?.configured){
+     panel.append(el('p','Your participant code, rankings, and saved memory feedback will be sent to the researchers. Your conversation history, questions, and answers stay on this computer.','muted'));
+     panel.append(button('Submit study results',async e=>{
+       e.currentTarget.textContent='Submitting…';
+       await action('submit');
+       if($('message').textContent)$('message').scrollIntoView({block:'center'});
+     },true));
+     controls.append(button('Review memory feedback',()=>switchView('memory')));
+   }
  }
- else panel.append(el('p','Online submission is unavailable. Download your study results and send the file to your researcher.','notice'));
- panel.append(button('Download study results',async()=>{
-   try {
-     const r=await fetch('/api/submission'), data=await r.json();
-     if(!r.ok)throw Error(data.error);
-     const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-     const a=el('a');a.href=url;a.download='study-results-'+data.ratings.reviewer_id+'.json';a.click();
-     setTimeout(()=>URL.revokeObjectURL(url),1000);
-   }catch(e){message(e.message,true)}
- }));
+ controls.append(review);
+ if(status){
+   const download=button('Download study results',async()=>{
+     try {
+       const r=await fetch('/api/submission'), data=await r.json();
+       if(!r.ok)throw Error(data.error);
+       const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+       const a=el('a');a.href=url;a.download='study-results-'+data.ratings.reviewer_id+'.json';a.click();
+       setTimeout(()=>URL.revokeObjectURL(url),1000);
+     }catch(e){message(e.message,true)}
+   });
+   if(!status.configured&&!status.current&&status.has_feedback!==false){
+     panel.append(el('p','Online submission is unavailable. Download your study results and send the file to your researcher.'));
+     download.classList.add('primary');
+     panel.append(download);
+     controls.append(button('Review memory feedback',()=>switchView('memory')));
+   }else if(status.has_feedback!==false)controls.append(download);
+   else controls.append(exportRatings);
+ }else controls.append(exportRatings);
+ panel.append(controls);
  c.append(panel);
 }
 function intro(title,text){const c=$('content');c.append(el('h1',title),el('p',text));return c}
@@ -84,12 +114,19 @@ function render(){const c=$('content');c.replaceChildren();for(const name of ['e
  }else if(state.phase==='review'||state.phase==='complete'){
  const total=state.reviews.length,done=Object.keys(state.ratings).length;
  if(!positioned){const pending=state.reviews.findIndex(r=>!state.ratings[r.id]);position=pending<0?0:pending;positioned=true}
- intro(done===total?'Review complete':'Which answer would you prefer to receive?',`${done} of ${total} comparisons rated. Choices save automatically. Some questions appear more than once to compare different anonymous answer pairs.`);
+ const exportButton=button('Download ratings',async()=>{const r=await fetch('/api/ratings');const blob=new Blob([JSON.stringify(await r.json(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download='memory-study-ratings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+ if(total&&done===total&&!revisitingRatings){
+   $('step').textContent='';
+   $('saved').textContent='';
+   submissionPanel(c,exportButton);
+   return;
+ }
+ if(total&&done===total)c.append(button('Back to study results',()=>{revisitingRatings=false;message('');render();focusCompletion()}));
+ const comparisonContent=intro('Which answer would you prefer to receive?',`${done} of ${total} comparisons rated. Choices save automatically. Some questions appear more than once to compare different anonymous answer pairs.`);
+ comparisonContent.querySelector('h1').tabIndex=-1;
  c.append(el('p','Consider usefulness and how accurately the answer reflects your situation. Choose equally preferable when neither is better; choose cannot judge when you cannot assess the pair.','muted'));
  if(state.review_design==='reduced-exploratory')c.append(el('p','This is a reduced exploratory question set, not the full 48-comparison design.','notice'));
  if(state.excluded_count)c.append(el('p',state.excluded_count+' questions were excluded because their answer runs were incomplete or unsuitable for scoring.','muted'));
- const exportButton=button('Download ratings',async()=>{const r=await fetch('/api/ratings');const blob=new Blob([JSON.stringify(await r.json(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download='memory-study-ratings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
- submissionPanel(c);
  if(!total){c.append(el('p','No complete comparisons are available. Ask the researcher to inspect the private run logs.'),exportButton);return}
  position=Math.min(position,total-1);const review=state.reviews[position];if(review.session)c.append(el('p','Session '+review.session+' of 2 · You can stop and resume on this computer.','notice'));const progress=el('progress');progress.max=total;progress.value=done;progress.setAttribute('aria-label','Comparisons rated');c.append(progress,el('p',`Comparison ${position+1} of ${total}`,'badge'),el('h2',review.question));const grid=el('div',undefined,'grid');for(const side of ['A','B']){const card=el('article',undefined,'card');card.append(el('div','Answer '+side,'eyebrow'),renderAnswer(review.answers[side]));grid.append(card)}c.append(grid);const choices=el('div',undefined,'actions');for(const [v,label]of (state.review_protocol==='pairwise-48-v1'?[['A','Prefer A'],['B','Prefer B'],['tie','Equally preferable'],['skip','Cannot judge / skip']]:[['A','Prefer A'],['B','Prefer B'],['neutral','Neutral']])){const b=button(label,()=>action('rate',{id:review.id,preference:v}));if(state.ratings[review.id]?.preference===v)b.classList.add('selected');b.setAttribute('aria-pressed',state.ratings[review.id]?.preference===v?'true':'false');choices.append(b)}c.append(choices);const nav=el('div',undefined,'actions');const prev=button('Previous',()=>{position--;render()});prev.disabled=position===0;const boundary=position<total-1&&review.session&&state.reviews[position+1].session!==review.session;if(boundary)c.append(el('p','End of this session. Take a break; your choices are saved. Return here when you’re ready for session 2.','notice'));const next=button(boundary?'Begin session 2':'Next',()=>{position++;render()},true);next.disabled=position===total-1||!state.ratings[review.id];nav.append(prev,next,exportButton);c.append(nav,el('p','Your choices are saved on this computer. Downloading ratings does not submit them to anyone.','muted'));
  }
@@ -119,7 +156,7 @@ async function switchView(next){
    if(frame?.flushFeedback && !(await frame.flushFeedback())){message('Save your memory feedback before submitting.',true);return}
    state=await (await fetch('/api/state')).json();
  }
- view=next;location.hash=next;message('');if(view==='chat'){try{chat=await (await fetch('/api/chat')).json()}catch(e){message('Could not load chat history.',true)}}if(state)render()}
+ revisitingRatings=false;view=next;location.hash=next;message('');if(view==='chat'){try{chat=await (await fetch('/api/chat')).json()}catch(e){message('Could not load chat history.',true)}}if(state)render()}
 $('chatNav').onclick=()=>switchView('chat');$('memoryNav').onclick=()=>switchView('memory');$('evaluationNav').onclick=()=>switchView('evaluation');
 window.addEventListener('hashchange',()=>{const next=hashView();if(next!==view)switchView(next)});
 async function poll(){try{if(!busy&&(!state||state.job_busy||['drafting','generating'].includes(state.phase)||chat?.status==='running'||chat?.busy)){
