@@ -47,7 +47,7 @@ class LocalWorkflowTest(unittest.TestCase):
             route=self.load('serve_review').prepare_site(site,source/'review.json')
             self.assertEqual(route,'/?review=session')
             self.assertEqual({str(p.relative_to(site)) for p in site.rglob('*') if p.is_file()},
-                             {'index.html','reviews/session.json'})
+                             {'index.html','answer-markdown.js','reviews/session.json'})
             result=json.loads((site/'reviews/session.json').read_text())
             self.assertNotIn('secret',result);self.assertNotIn('rubric',result['cases'][0])
     def test_answer_generation_rejects_unreviewed_or_placeholder_cases(self):

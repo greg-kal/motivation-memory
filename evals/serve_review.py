@@ -13,6 +13,7 @@ import webbrowser
 def prepare_site(destination, review=None):
     root = Path(destination)
     shutil.copyfile(Path(__file__).parent / 'review/index.html', root / 'index.html')
+    shutil.copyfile(Path(__file__).parent / 'review/answer-markdown.js', root / 'answer-markdown.js')
     if review is None:
         return '/'
     bundle = json.loads(Path(review).expanduser().read_text())

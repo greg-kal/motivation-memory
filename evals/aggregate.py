@@ -45,27 +45,39 @@ def load_studies(paths):
     studies, seen, people, signature = [], {}, {}, None
     pending = 0
     for path in dict.fromkeys(Path(p).expanduser().resolve() for p in paths):
-        state = read(path/'state.json')
-        if state.get('review_protocol') != PROTOCOL:
-            raise ValueError('Legacy ratings require a separate analysis; do not merge Neutral with ties.')
-        spec = state['spec']
-        comparable = {k: spec[k] for k in ('bank_hash', 'draft_prompt_hash', 'settings',
-                                          'answer_prompt_hash', 'provider', 'endpoint')}
-        # Compare settings even for studies whose ratings are not yet available.
+        exported = path.is_file()
+        if exported:
+            bundle = read(path)
+            if bundle.get('format') != 'memory-study-submission-v1':
+                raise ValueError('Unsupported submission file.')
+            state, comparable = bundle['run'], bundle['settings_fingerprint']
+            person, spec_hash = state['participant'], state['spec_hash']
+        else:
+            state = read(path/'state.json')
+            if state.get('review_protocol') != PROTOCOL:
+                raise ValueError('Legacy ratings require a separate analysis; do not merge Neutral with ties.')
+            spec = state['spec']
+            comparable = digest({k: spec[k] for k in ('bank_hash', 'draft_prompt_hash', 'settings',
+                                                       'answer_prompt_hash', 'provider', 'endpoint')})
+            person, spec_hash = spec['participant'], digest(spec)
         if signature is not None and comparable != signature:
             raise ValueError('Incompatible models, settings or prompts; analyze separately.')
         signature = comparable
-        ratings_path = path/'ratings.json'
-        if not ratings_path.exists():
-            pending += 1
-            continue
-        ratings, key, plan = read(ratings_path), read(path/'researcher-key.json'), read(path/'assignment.private.json')
+        if exported:
+            ratings, key, plan = bundle['ratings'], bundle['key'], bundle['assignment']
+            if bundle['memory_feedback']['participant'] != person:
+                raise ValueError('Feedback participant mismatch.')
+        else:
+            if not (path/'ratings.json').exists():
+                pending += 1
+                continue
+            ratings, key, plan = read(path/'ratings.json'), read(path/'researcher-key.json'), read(path/'assignment.private.json')
         if ratings.get('version') != 2 or ratings.get('protocol') != PROTOCOL:
             raise ValueError('Unsupported rating schema/protocol.')
         if digest(plan) != state['assignment_hash'] or plan['cases_hash'] != state['cases_hash']:
             raise ValueError('Frozen assignment does not match study state.')
-        expected = digest(spec)+':'+state['cases_hash']+':'+state['assignment_hash']
-        if ratings['run_id'] != expected or ratings['reviewer_id'] != spec['participant']:
+        expected = spec_hash+':'+state['cases_hash']+':'+state['assignment_hash']
+        if ratings['run_id'] != expected or ratings['reviewer_id'] != person:
             raise ValueError('Ratings do not match the participant/run key.')
         if ratings['design'] != plan['design']:
             raise ValueError('Design mismatch.')
@@ -108,9 +120,12 @@ def load_studies(paths):
                 if c in reliability:
                     reliability[c]['attempted'] += 1
                     reliability[c]['failed'] += bool(answer['error'] or answer['flags'] or not answer['answer'].strip())
+        excluded_count = bundle['excluded_count'] if exported else len(state.get('excluded', []))
+        if exported:
+            reliability = bundle['reliability']
         studies.append({'rows': rows, 'complete': len(rows) == len(key) and bool(key),
                         'design': ratings['design'], 'planned': len(assigned),
-                        'eligible': len(key), 'excluded_questions': len(state.get('excluded', [])),
+                        'eligible': len(key), 'excluded_questions': excluded_count,
                         'reliability': reliability, 'hash': content_hash})
     return studies, pending, signature
 
@@ -240,7 +255,7 @@ def refresh(paths, out, cohort, bootstrap=200):
         return read(latest)['report']
     report = analyze(studies, pending, cohort, bootstrap)
     report.update(generated_at=datetime.now(timezone.utc).isoformat(),
-                  batch_fingerprint=fingerprint, settings_fingerprint=digest(signature), bootstrap_repetitions=bootstrap)
+                  batch_fingerprint=fingerprint, settings_fingerprint=signature, bootstrap_repetitions=bootstrap)
     folder = out/'versions'/fingerprint[:16]
     folder.mkdir(parents=True, exist_ok=True)
     json_write(folder/'summary.json', report)
@@ -255,7 +270,7 @@ def refresh(paths, out, cohort, bootstrap=200):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--study', action='append', required=True, help='Guided study folder; repeat for more participants in the same cohort')
+    p.add_argument('--study', action='append', required=True, help='Guided study folder or submitted JSON file; repeat for more participants in the same cohort')
     p.add_argument('--cohort', choices=['pilot', 'new-participants'], required=True)
     p.add_argument('--out', required=True)
     p.add_argument('--watch', action='store_true', help='Refresh on saved rating changes every 10 seconds')

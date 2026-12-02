@@ -360,6 +360,8 @@ class GuidedTest(unittest.TestCase):
             path='/api/state'
             headers={'Host':'127.0.0.1:1234'}
             local_host=Handler.local_host
+            public_state=Handler.public_state
+            memory=None
             def send(self,status,body,kind=None):
                 self.result=(status,body)
         request=Request()

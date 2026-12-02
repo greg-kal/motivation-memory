@@ -1,6 +1,6 @@
 # Goal-understanding memory study
 
-Build a personal memory from a conversation export, approve evaluation questions, and compare blinded answers from four memory conditions. Everything runs locally except the model requests sent to your configured API provider.
+Build a personal memory from a conversation export, approve evaluation questions, and compare blinded answers from four memory conditions. Model requests go to your configured provider. Participants can send their completed reviews to a configured Drive collector.
 
 **The workflow:** create a Python environment → download and unpack your conversation export → run one command → memory builds → evaluation opens automatically → approve questions → answers generate → rate pairs → review saved aggregate reports.
 
@@ -116,6 +116,14 @@ Choose **Prefer A**, **Prefer B**, **Equally preferable**, or **Cannot judge / s
 
 Avoid labeled Chat exploration of evaluation questions until you finish rating, to preserve blinding. Older study folders keep their original comparison design and Neutral response format; restarting does not migrate collected ratings.
 
+### Submit both reviews to the researcher
+
+In the guided study app, finish the pairwise comparisons and save feedback in the **Memory** tab. Return to **Evaluation** and click **Submit ratings to researchers**. Confirmation means the collector acknowledged the combined JSON file. A retry with identical data uses the same receipt. Edited responses create a new revision. When collection is offline, **Download study results** saves a copy for manual delivery. The standalone HTML visualizer stores its feedback in the browser and has no submission connection.
+
+For Drive collection, create a restricted researcher-owned folder. In Google Apps Script, paste [collect_ratings.gs](evals/collect_ratings.gs) into a new project. Set the script properties `FOLDER_ID` and `STUDY_SUBMIT_TOKEN` (a random secret). Deploy as a web app executing as the researcher, accessible to anyone so the participant client can POST with the study token. The folder itself stays restricted. Put the deployment's HTTPS `/exec` URL in `STUDY_SUBMIT_URL` and the matching `STUDY_SUBMIT_TOKEN` in each guided app's private `.env`. Verify receipt using synthetic data before collecting responses.
+
+Drive stores one file per submitted revision. For the cohort report, pass one selected file per participant to `evals.aggregate` using repeated `--study` arguments.
+
 ## 6. Aggregate the results
 
 Use a separate terminal with the virtual environment active:
@@ -132,7 +140,7 @@ This watcher can run while questions are drafting. It reads saved ratings every 
 
 Repeat `--study` to include more people in the **same** cohort. Keep researcher pilots separate from new participants, using `--cohort new-participants` and a separate output folder. Reports include aggregate JSON/CSV, SVG preference graphs, completion/failure counts and an exploratory tie-aware model when estimable. They omit participant IDs and personal text. Small aggregates are still not guaranteed anonymous.
 
-**Reports are local. Drive upload, email notifications and secure remote participant hosting are not implemented.** The researcher must configure report membership and review releases. See [analysis methods and watcher management](evals/ANALYSIS.md).
+**Aggregate reports are generated locally.** The researcher must configure report membership and review releases. See [analysis methods and watcher management](evals/ANALYSIS.md).
 
 ## 7. Review the memory itself
 

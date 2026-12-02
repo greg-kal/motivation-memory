@@ -7,7 +7,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from evals import memory_viz
+from evals import memory_viz, submission
+from evals.guided import Study, write, read
 
 UI = Path(__file__).parent/'guided/index.html'
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -41,8 +42,18 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route == '/':
             return self.send(200, UI.read_bytes().replace(b'__CSRF_TOKEN__', self.token.encode()), 'text/html; charset=utf-8')
+        if route == '/answer-markdown.js':
+            script = UI.parent.parent/'review/answer-markdown.js'
+            return self.send(200, script.read_bytes(), 'text/javascript; charset=utf-8')
         if route == '/api/state':
-            return self.send(200, self.study.public())
+            return self.send(200, self.public_state())
+        if route == '/api/submission' and isinstance(self.study, Study):
+            try:
+                with self.study.lock:
+                    data = submission.bundle(self.study, self.memory)
+                return self.send(200, data)
+            except ValueError as e:
+                return self.send(400, {'error': str(e)})
         if route == '/api/ratings':
             return self.send(200, self.study.ratings())
         if route == '/api/chat':
@@ -55,6 +66,19 @@ class Handler(BaseHTTPRequestHandler):
             # Framed only by the study page itself (the Memory tab).
             return self.send(200, page.encode(), 'text/html; charset=utf-8', "'self'")
         self.send(404, {'error': 'Not found'})
+
+    def public_state(self):
+        state = self.study.public()
+        if isinstance(self.study, Study) and state.get('review_protocol') == submission.aggregate.PROTOCOL:
+            receipt_path = self.study.out/'submission-receipt.json'
+            receipt = read(receipt_path) if receipt_path.exists() else {}
+            feedback_hash = submission.aggregate.digest(self.memory.data) if self.memory else None
+            current = (receipt.get('receipt') and receipt.get('feedback_hash') == feedback_hash
+                       and receipt.get('ratings_hash') == submission.aggregate.digest(state['ratings']))
+            state['submission'] = {'current': bool(current), 'configured': bool(submission.destination()),
+                                   'has_feedback': bool(self.memory and submission.has_feedback(self.memory.data)),
+                                   'last_receipt': receipt.get('receipt')}
+        return state
 
     def do_POST(self):
         expected = f"http://{self.headers.get('Host')}"
@@ -71,7 +95,17 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError('Expected an object')
             route = urlsplit(self.path).path
-            if route == '/api/draft':
+            if route == '/api/submit':
+                dest = submission.destination()
+                if not dest or not isinstance(self.study, Study):
+                    raise ValueError('Online submission is unavailable. Download your study results.')
+                with self.study.lock:
+                    data = submission.bundle(self.study, self.memory)
+                    receipt = submission.publish(data, dest, self.study.out/'submission.log')
+                    write(self.study.out/'submission-receipt.json', {'receipt': receipt,
+                          'feedback_hash': submission.aggregate.digest(data['memory_feedback']),
+                          'ratings_hash': submission.aggregate.digest(data['ratings']['ratings'])})
+            elif route == '/api/draft':
                 self.study.start('draft')
             elif route == '/api/chat':
                 self.study.ask_chat(body.get('question'))
@@ -86,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.study.rate(body.get('id'), body.get('preference'))
             else:
                 return self.send(404, {'error': 'Not found'})
-            return self.send(200, self.study.public())
+            return self.send(200, self.public_state())
         except (ValueError, TypeError, KeyError) as e:
             return self.send(400, {'error': str(e)})
         except Exception:

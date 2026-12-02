@@ -171,12 +171,21 @@ const state = {tab:'overview', cluster:null, memory:null, q:'', typeFilter:'', u
   showInactive:false, showSuperseded:false};
 
 // ---------- persistence ----------
-let saveTimer = null;
+let saveTimer = null, pendingSave = Promise.resolve(true), feedbackDirty = false;
+function queueSave() {
+  pendingSave = pendingSave.then(persist);
+  return pendingSave;
+}
+window.flushFeedback = function() {
+  clearTimeout(saveTimer);
+  return feedbackDirty ? queueSave() : pendingSave;
+};
 function touch() {
+  feedbackDirty = true;
   FB.updated = new Date().toISOString();
   clearTimeout(saveTimer);
   setSave('Unsaved…');
-  saveTimer = setTimeout(persist, 500);
+  saveTimer = setTimeout(queueSave, 500);
 }
 async function persist() {
   if (DATA.mode === 'static') {
@@ -185,11 +194,14 @@ async function persist() {
     return;
   }
   try {
-    const r = await fetch('/api/feedback', {method:'POST', headers:{'Content-Type':'application/json','X-Feedback-Token':DATA.token}, body:JSON.stringify(FB)});
+    const body = JSON.stringify(FB);
+    const r = await fetch('/api/feedback', {method:'POST', headers:{'Content-Type':'application/json','X-Feedback-Token':DATA.token}, body});
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.status);
+    feedbackDirty = body !== JSON.stringify(FB);
     setSave('Saved ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}));
-  } catch (e) { setSave('Not saved: ' + e.message, true); }
+    return true;
+  } catch (e) { setSave('Not saved: ' + e.message, true); return false; }
 }
 function setSave(t, err) { const el = $('#save'); el.textContent = t; el.className = 'save' + (err ? ' err' : ''); }
 function memFB(id) { return FB.memories[id] ||= {rating:null, comment:''}; }
