@@ -40,6 +40,17 @@ def score(rows, left, right, categories):
     return mean(values)
 
 
+def primary_sign_test(participants):
+    """Exact two-sided participant sign test, conditional on non-neutral scores."""
+    scores = [score(rows, 'goals_rationale', 'goals_only', 'SH') for rows in participants]
+    above = sum(v is not None and v > .5 for v in scores)
+    below = sum(v is not None and v < .5 for v in scores)
+    n = above + below
+    tail = sum(math.comb(n, k) for k in range(min(above, below) + 1))
+    return dict(above=above, below=below, neutral=scores.count(.5), missing=scores.count(None),
+                two_sided_p=min(1., 2 * tail / 2**n) if n >= 2 else None)
+
+
 def descriptive(participants, categories, repetitions=1000, seed=731):
     rng = random.Random(seed)
     result = []

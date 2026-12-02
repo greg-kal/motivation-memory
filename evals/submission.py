@@ -10,7 +10,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib import request
 
-from . import aggregate
+from . import aggregate, feedback_analysis
 from pipeline.tinker import _from_env_file
 
 FORMAT = 'memory-study-submission-v1'
@@ -57,6 +57,7 @@ def bundle(study, memory):
            'cases_hash': state['cases_hash'], 'assignment_hash': state['assignment_hash']}
     feedback['participant'] = ratings['reviewer_id']
     return {'format': FORMAT, 'ratings': ratings, 'memory_feedback': feedback,
+            'memory_types': feedback_analysis.rated_types(feedback, memory.view['memories']),
             'run': run, 'assignment': aggregate.read(study.out/'assignment.private.json'),
             'key': aggregate.read(study.out/'researcher-key.json'),
             'reliability': studies[0]['reliability'], 'excluded_count': studies[0]['excluded_questions'],

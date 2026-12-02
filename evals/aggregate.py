@@ -15,9 +15,11 @@ import time
 from datetime import datetime, timezone
 
 from .pairwise import PROTOCOL, CONDITIONS
-from .statistics import descriptive, model
+from .statistics import descriptive, model, primary_sign_test
 
-VERSION = 'aggregate-1'
+from . import feedback_analysis, memory_viz
+
+VERSION = 'aggregate-3'
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -84,7 +86,25 @@ def load_studies(paths):
         assigned = {r['id']: r for r in plan['assignments']}
         if ratings['total'] != len(key) or not set(ratings['ratings']).issubset(key):
             raise ValueError('Rating IDs/count do not match the researcher key.')
-        content_hash = digest({'ratings': ratings, 'key': key})
+        types = {}
+        if exported:
+            feedback = bundle['memory_feedback']
+            types = bundle.get('memory_types', {})
+        else:
+            source = path / memory_viz.FEEDBACK_FILE
+            feedback = read(source) if source.exists() else None
+            snapshot = path/'snapshots'/'goals_rationale'
+            roots = [snapshot]
+            if spec.get('memory'):
+                roots.append(Path(spec['memory']))
+            for root in roots:
+                if feedback and all((root/name).is_file() for name in ('memories.json', 'index.json')):
+                    if memory_viz.fingerprint(root) == feedback['memory_fingerprint']:
+                        types = feedback_analysis.rated_types(feedback, read(root/'memories.json'))
+                        break
+        if feedback and feedback.get('participant') not in (None, person):
+            raise ValueError('Feedback participant mismatch.')
+        content_hash = digest({'ratings': ratings, 'key': key, 'feedback': feedback, 'types': types})
         rid, person = ratings['run_id'], ratings['reviewer_id']
         if rid in seen:
             if seen[rid] != content_hash:
@@ -126,7 +146,7 @@ def load_studies(paths):
         studies.append({'rows': rows, 'complete': len(rows) == len(key) and bool(key),
                         'design': ratings['design'], 'planned': len(assigned),
                         'eligible': len(key), 'excluded_questions': excluded_count,
-                        'reliability': reliability, 'hash': content_hash})
+                        'reliability': reliability, 'hash': content_hash, 'feedback': feedback, 'types': types, 'person': person})
     return studies, pending, signature
 
 
@@ -164,6 +184,8 @@ def analyze(studies, pending, cohort, bootstrap=200):
                          'participants': primary['participants'],
                          'preference': None if primary['preference'] is None else 1-primary['preference'],
                          'interval_95': None if primary['interval_95'] is None else [1-primary['interval_95'][1], 1-primary['interval_95'][0]]}
+    result['primary']['sign_test'] = primary_sign_test(participants)
+    result['memory_feedback'], _ = feedback_analysis.summarize(complete)
     return result
 
 
@@ -196,6 +218,36 @@ def svg(rows, title):
     return '\n'.join(parts)
 
 
+def outcome_chart(rows, title):
+    """Raw counts preserve ties, skips and the different allocation per matchup."""
+    colors = ['#537c78', '#c5cbd3', '#946d9f', '#dda448']
+    fields = ['wins', 'ties', 'losses', 'skips']
+    maximum = max(sum(row[k] for k in fields) for row in rows)
+    if not maximum:
+        return None
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="290" viewBox="0 0 900 290" font-family="sans-serif">',
+             '<rect width="100%" height="100%" fill="white"/>',
+             f'<text x="12" y="24" font-size="19">{html.escape(title)}</text>']
+    for i, (color, label) in enumerate(zip(colors, ['First wins', 'Tie', 'Second wins', 'Skip'])):
+        x = 12 + 140*i
+        parts.append(f'<rect x="{x}" y="39" width="12" height="12" fill="{color}"/><text x="{x+18}" y="50">{label}</text>')
+    for i, row in enumerate(rows):
+        y = 70 + 35*i
+        label = LABELS[row['left']] + ' vs ' + LABELS[row['right']]
+        parts.append(f'<text x="12" y="{y+16}">{label}</text>')
+        x = 320
+        for key, color in zip(fields, colors):
+            width = 500 * row[key] / maximum
+            if width:
+                parts.append(f'<rect x="{x}" y="{y}" width="{width}" height="22" fill="{color}"/>')
+                if width >= 22:
+                    parts.append(f'<text x="{x+width/2}" y="{y+16}" text-anchor="middle" fill="{"white" if key in ("wins","losses") else "black"}">{row[key]}</text>')
+            x += width
+        total = sum(row[k] for k in fields)
+        parts.append(f'<text x="{x+8}" y="{y+16}">n={total}</text>')
+    return ''.join(parts) + '</svg>'
+
+
 def render(report, folder):
     sections = ['<!doctype html><meta charset="utf-8"><title>Aggregate memory study</title>',
                 '<style>body{font:16px/1.6 system-ui;max-width:1000px;margin:40px auto;padding:0 24px;color:#222}img{max-width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}small{color:#666}</style>',
@@ -207,10 +259,29 @@ def render(report, folder):
     if primary['preference'] is not None:
         uncertainty = ('; 95% exploratory interval '+ '–'.join(f'{v:.1%}' for v in primary['interval_95'])) if primary['interval_95'] else '; no population interval with one participant'
         sections.append(f'<h2>Primary contrast: retaining goal rationales</h2><p>{primary["preference"]:.1%} tie-adjusted preference for goals + rationales over goals only, equally weighting S/H and {primary["participants"]} participants{uncertainty}.</p>')
+    signs = primary['sign_test']
+    if signs['two_sided_p'] is not None:
+        sections.append(f'<p>Primary direction across participants: {signs["above"]} favored rationales, {signs["below"]} favored goals only, {signs["neutral"]} neutral, {signs["missing"]} undefined. Two-sided exact sign test p = {signs["two_sided_p"]:.4g}. Tests equal direction probabilities among independent participants with non-neutral scores.</p>')
+    feedback = report['memory_feedback']
+    sections.append(f'<h2>Did the memory reflect participants accurately?</h2><p>{feedback["respondents"]} completed full-design participants provided feedback. Each person contributes equally to the fully accurate share within each type. Participants chose which items to rate.</p>')
+    sections.append('<table><tr><th>Memory type</th><th>People</th><th>Rated items</th><th>Fully accurate share</th></tr>')
+    for kind, row in feedback['accuracy'].items():
+        share = '—' if row['accurate_share'] is None else format(row['accurate_share'], '.1%')
+        sections.append(f'<tr><td>{kind}</td><td>{row["participants"]}</td><td>{row["rated"]}</td><td>{share}</td></tr>')
+    sections.append('</table>')
+    for label, counts in [('Cluster members belong together', feedback['clusters']['belongs_together']),
+                          ('Cluster name fits', feedback['clusters']['name_fits']), ('Overall memory rating (1–5)', feedback['overall'])]:
+        values = ', '.join(f'{key} ({count})' for key, count in sorted(counts.items()))
+        sections.append(f'<p>{label}: {values or "No ratings"}.</p>')
+    sections.append(f'<p>{feedback["comments"]} written responses available for private thematic review.</p>')
     allrows = []
     for name, category in report['categories'].items():
         rows = category['descriptive']
         title = ('Goal-relevant' if name == 'goal_relevant' else 'Control')+' pairwise preferences'
+        counts = outcome_chart(rows, title + ' by observed outcome')
+        if counts:
+            write(folder/(name+'-counts.svg'), counts)
+            sections.append(f'<h2>{title} by outcome</h2><img src="{name}-counts.svg" alt="{title} by outcome"><p>Bar length counts judgments. The design assigns extra comparisons to goals only versus goals + rationales.</p>')
         chart = svg(rows, title)
         if chart:
             write(folder/(name+'.svg'), chart)
@@ -258,6 +329,8 @@ def refresh(paths, out, cohort, bootstrap=200):
                   batch_fingerprint=fingerprint, settings_fingerprint=signature, bootstrap_repetitions=bootstrap)
     folder = out/'versions'/fingerprint[:16]
     folder.mkdir(parents=True, exist_ok=True)
+    _, comments = feedback_analysis.summarize([s for s in studies if s['complete'] and s['design'] == 'full-48'])
+    json_write(out/'private-coding'/fingerprint[:16]/'comments.json', comments)
     json_write(folder/'summary.json', report)
     render(report, folder)
     # Only point at complete reports. Prior versions remain available.

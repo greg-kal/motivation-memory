@@ -50,3 +50,11 @@ Reference: [Mattos & Ramos, Bayesian paired comparison with the bpcs package](ht
 ## Verification
 
 Run `.venv/bin/python -m unittest discover -s tests`. Synthetic tests cover known-order recovery, all-tie symmetry, disconnected comparisons, reversal of A/B position, equal participant weighting, missingness, export/key matching, incompatible settings, schema separation, duplicate input paths, report versioning and absence of participant identifiers in rendered artifacts. They do not certify statistical power for the planned sample size.
+
+## Participant feedback
+
+Pass a collected submission JSON as `--study` for each person, or pass local study folders. The same completed full-design cohort contributes to the preference and memory analyses. The accuracy table averages each participant’s fraction of reviewed items marked fully accurate within each memory type. The JSON includes the full rating distribution. Voluntary ratings describe reviewed items only. Older exports without type metadata contribute to the unknown group unless analyzed from a local folder with a matching memory build.
+
+For qualitative review, copy `private-coding/<version>/comments.json` into a private working file. Read the comments, label recurring issues in the theme field, and count distinct participants mentioning each theme. Each entry identifies its source prompt so missing goals, corrections and cluster suggestions can be interpreted separately. The collected memory comments do not directly ask why one answer lost a comparison.
+
+The outcome-count graphs show every observed win, loss, tie and skip by matchup. The participant-level exact two-sided sign test addresses a separate question from the mean effect. Among independent participants with a defined, non-neutral primary score, are scores equally likely to fall above and below 50%? Neutral and undefined scores are counted separately. The report displays the test with at least two directional scores. With seven directional participants, even a six-to-one split yields p = 0.125. Interpret this exploratory test alongside effect size, participant counts and sensitivity to leaving one person out. Pilot results should remain separate from new participants.
