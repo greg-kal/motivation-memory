@@ -2,6 +2,22 @@
 
 Ratings are already saved by the guided evaluator after each choice. This reporter reads those files without touching the running evaluator, its model calls, or its private condition assignment. No new dependencies or API credits are required.
 
+## Rerun Bradley–Terry from a submission ZIP
+
+From the repository root, pass the ZIP and any original study folders or full submission JSONs you have:
+
+```sh
+python3 -m evals.bradley_terry \
+  --archive "$HOME/Downloads/Memory Study Submissions-20261206T210900Z-1-001.zip" \
+  --study "/path/to/your/original/study-folder"
+```
+
+Replace both paths with your local paths. Repeat `--study` for more study folders, full submission JSONs, or separately downloaded ratings. The original study folder is the folder used to start the evaluator. It contains `state.json`, `assignment.private.json`, and `researcher-key.json`. A full **Download study results** JSON bundles those run identifiers, the assignment, the key, and the ratings. With that file, pass its path as `--study` instead of the folder. Standalone **Download ratings** JSONs can be matched only to the original run in a supplied folder or full submission. The command lists any unmatched exports and continues with the keyed runs. Standalone memory feedback is skipped by this preference analysis.
+
+Open `evals/private/reports/bradley-terry/report.html` for all six matchups by question category and `summary.json` for the numerical results. The command prints which source corresponds to each numbered run. It deduplicates matching ratings and stops if copies disagree on choices. Incomplete runs contribute completion counts. Reduced designs get their own exploratory fit. To also fit combined estimates, add `--pool-compatible` when the supplied full-design runs are from the same cohort. The command pools only completed full-design runs with matching settings and unique participant labels. The reports give point estimates and keep controls separate from goal-relevant questions.
+
+The command reads the archive locally. No API key or upload is required. Keep the ZIP, original runs, and reports private.
+
 ## Current researcher pilot
 
 Run in a separate terminal from the evaluation app:

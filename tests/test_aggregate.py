@@ -5,8 +5,10 @@ from pathlib import Path
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from zipfile import ZipFile
 
 from evals import aggregate as agg
+from evals import bradley_terry as bt
 from evals.pairwise import allocate, PROTOCOL, CONDITIONS, PAIRS
 from evals.statistics import fit, model, descriptive, score
 
@@ -133,3 +135,47 @@ class AggregateTest(unittest.TestCase):
         agg.json_write(self.path/'ratings.json', ratings)
         with self.assertRaisesRegex(ValueError, 'Unsupported'):
             agg.load_studies([self.path])
+
+    def test_bradley_terry_zip_matches_original_runs_and_full_submissions(self):
+        other = self.study('p02')
+        missing = self.study('p03')
+        study = agg.read(other/'state.json')
+        studies, _, signature = agg.load_studies([other])
+        full = {'format': agg.SUBMISSION_FORMAT,
+                'run': {'participant': 'p02', 'spec_hash': agg.digest(study['spec']),
+                        **{k: study[k] for k in ('cases_hash', 'assignment_hash')}},
+                'settings_fingerprint': signature, 'memory_feedback': {'participant': 'p02'},
+                'key': agg.read(other/'researcher-key.json'),
+                'assignment': agg.read(other/'assignment.private.json'),
+                'ratings': agg.read(other/'ratings.json'),
+                'reliability': studies[0]['reliability'], 'excluded_count': 0}
+        archive = self.root/'submissions.zip'
+        with ZipFile(archive, 'w') as zipped:
+            zipped.writestr('nested/full.json', json.dumps(full))
+            zipped.writestr('nested/ratings.json', (self.path/'ratings.json').read_bytes())
+            zipped.writestr('nested/missing.json', (missing/'ratings.json').read_bytes())
+            zipped.writestr('nested/feedback.json', '{"version": 1}')
+        runs, unmatched, diagnostics = bt.collect([archive], [self.path, other])
+        self.assertEqual(len(runs), 2)
+        self.assertEqual(unmatched, ['submissions.zip/nested/missing.json'])
+        self.assertEqual(diagnostics, {'duplicate_copies': 2, 'ignored_documents': 1, 'pending_folders': 0})
+        self.assertEqual(bt.analyze(runs, False)[0], [])
+        pooled, individual, notes = bt.analyze(runs, True)
+        self.assertEqual(len(individual), 2)
+        self.assertEqual(len(pooled), 1)
+        self.assertEqual(pooled[0]['judgments'], 96)
+        self.assertAlmostEqual(pooled[0]['rationale_fitted'], .5)
+        self.assertEqual(notes, [])
+
+        (self.path/'ratings.json').unlink()
+        with_archive_ratings, _, diagnostics = bt.collect([archive], [self.path])
+        self.assertEqual(len(with_archive_ratings), 2)
+        self.assertEqual(diagnostics['duplicate_copies'], 0)
+
+    def test_bradley_terry_rejects_conflicting_downloaded_ratings(self):
+        ratings = agg.read(self.path/'ratings.json')
+        export = self.root/'download.json'
+        ratings['ratings']['comparison-001']['preference'] = 'A'
+        agg.json_write(export, ratings)
+        with self.assertRaisesRegex(ValueError, 'Conflicting ratings'):
+            bt.collect([], [self.path, export])

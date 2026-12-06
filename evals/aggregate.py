@@ -20,6 +20,7 @@ from .statistics import descriptive, model, primary_sign_test
 from . import feedback_analysis, memory_viz
 
 VERSION = 'aggregate-3'
+SUBMISSION_FORMAT = 'memory-study-submission-v1'
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -43,14 +44,23 @@ def json_write(path, obj):
     write(path, json.dumps(obj, indent=2, allow_nan=False)+'\n')
 
 
-def load_studies(paths):
+def ratings_fingerprint(ratings):
+    identity = {k: ratings[k] for k in ('version', 'protocol', 'design', 'reviewer_id', 'run_id', 'total')}
+    choices = {cid: row['preference'] for cid, row in ratings['ratings'].items()}
+    return digest({'identity': identity, 'choices': choices})
+
+
+def load_studies(paths, *, bundles=(), ratings_by_run=None):
     studies, seen, people, signature = [], {}, {}, None
     pending = 0
-    for path in dict.fromkeys(Path(p).expanduser().resolve() for p in paths):
-        exported = path.is_file()
+    paths = dict.fromkeys(Path(p).expanduser().resolve() for p in paths)
+    sources = [(path, None) for path in paths] + [(None, bundle) for bundle in bundles]
+    for path, bundle in sources:
+        exported = path is None or path.is_file()
         if exported:
-            bundle = read(path)
-            if bundle.get('format') != 'memory-study-submission-v1':
+            if path is not None:
+                bundle = read(path)
+            if bundle.get('format') != SUBMISSION_FORMAT:
                 raise ValueError('Unsupported submission file.')
             state, comparable = bundle['run'], bundle['settings_fingerprint']
             person, spec_hash = state['participant'], state['spec_hash']
@@ -65,20 +75,22 @@ def load_studies(paths):
         if signature is not None and comparable != signature:
             raise ValueError('Incompatible models, settings or prompts; analyze separately.')
         signature = comparable
+        expected = spec_hash+':'+state.get('cases_hash', '')+':'+state.get('assignment_hash', '')
         if exported:
             ratings, key, plan = bundle['ratings'], bundle['key'], bundle['assignment']
             if bundle['memory_feedback']['participant'] != person:
                 raise ValueError('Feedback participant mismatch.')
         else:
-            if not (path/'ratings.json').exists():
+            local_ratings = path/'ratings.json'
+            ratings = read(local_ratings) if local_ratings.exists() else (ratings_by_run or {}).get(expected)
+            if ratings is None:
                 pending += 1
                 continue
-            ratings, key, plan = read(path/'ratings.json'), read(path/'researcher-key.json'), read(path/'assignment.private.json')
+            key, plan = read(path/'researcher-key.json'), read(path/'assignment.private.json')
         if ratings.get('version') != 2 or ratings.get('protocol') != PROTOCOL:
             raise ValueError('Unsupported rating schema/protocol.')
         if digest(plan) != state['assignment_hash'] or plan['cases_hash'] != state['cases_hash']:
             raise ValueError('Frozen assignment does not match study state.')
-        expected = spec_hash+':'+state['cases_hash']+':'+state['assignment_hash']
         if ratings['run_id'] != expected or ratings['reviewer_id'] != person:
             raise ValueError('Ratings do not match the participant/run key.')
         if ratings['design'] != plan['design']:
@@ -127,8 +139,8 @@ def load_studies(paths):
             rows.append({f: k[f] for f in ('A', 'B', 'category')} | {'outcome': outcome})
         # Reliability is reported from the final attempt for each question.
         final = {}
-        log = path/'answers.jsonl'
-        if log.exists():
+        log = None if exported else path/'answers.jsonl'
+        if log is not None and log.exists():
             for line in log.read_text().splitlines():
                 r = json.loads(line)
                 if r.get('session'):
@@ -146,6 +158,7 @@ def load_studies(paths):
         studies.append({'rows': rows, 'complete': len(rows) == len(key) and bool(key),
                         'design': ratings['design'], 'planned': len(assigned),
                         'eligible': len(key), 'excluded_questions': excluded_count,
+                        'run_id': rid, 'ratings_fingerprint': ratings_fingerprint(ratings),
                         'reliability': reliability, 'hash': content_hash, 'feedback': feedback, 'types': types, 'person': person})
     return studies, pending, signature
 
