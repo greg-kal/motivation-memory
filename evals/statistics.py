@@ -72,7 +72,7 @@ def descriptive(participants, categories, repetitions=1000, seed=731):
     return result
 
 
-def fit(rows):
+def fit(rows, *, max_iterations=1200):
     """Fit one category; require a connected observed comparison graph."""
     data = Counter((CONDITIONS.index(r['A']), CONDITIONS.index(r['B']),
                     {'A': 0, 'B': 1, 'tie': 2}[r['outcome']]) for r in rows if r['outcome'] != 'skip')
@@ -107,7 +107,7 @@ def fit(rows):
 
     x = [0.] * 6
     converged = False
-    for _ in range(1200):
+    for _ in range(max_iterations):
         loss, grad = objective(x)
         norm = sum(g*g for g in grad)
         if norm < 1e-10:

@@ -13,7 +13,7 @@ from urllib import request
 from . import aggregate, feedback_analysis
 from pipeline.tinker import _from_env_file
 
-FORMAT = 'memory-study-submission-v1'
+FORMAT = aggregate.SUBMISSION_FORMAT
 COLLECTOR_ERRORS = {
     'missing_token': 'Set STUDY_SUBMIT_TOKEN in Apps Script properties.',
     'token_mismatch': 'The local and Apps Script study tokens differ.',
